@@ -15,6 +15,7 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CookieSettingsRouteImport } from './routes/cookie-settings'
 import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as LegalDisclaimerRouteImport } from './routes/legal-disclaimer'
+import { Route as LegalNoticeRouteImport } from './routes/legal-notice'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
@@ -50,6 +51,11 @@ const CookiesRoute = CookiesRouteImport.update({
 const LegalDisclaimerRoute = LegalDisclaimerRouteImport.update({
   id: '/legal-disclaimer',
   path: '/legal-disclaimer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalNoticeRoute = LegalNoticeRouteImport.update({
+  id: '/legal-notice',
+  path: '/legal-notice',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -90,6 +96,7 @@ export interface FileRoutesByFullPath {
   '/cookie-settings': typeof CookieSettingsRoute
   '/cookies': typeof CookiesRoute
   '/legal-disclaimer': typeof LegalDisclaimerRoute
+  '/legal-notice': typeof LegalNoticeRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
@@ -104,6 +111,7 @@ export interface FileRoutesByTo {
   '/cookie-settings': typeof CookieSettingsRoute
   '/cookies': typeof CookiesRoute
   '/legal-disclaimer': typeof LegalDisclaimerRoute
+  '/legal-notice': typeof LegalNoticeRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
@@ -119,6 +127,7 @@ export interface FileRoutesById {
   '/cookie-settings': typeof CookieSettingsRoute
   '/cookies': typeof CookiesRoute
   '/legal-disclaimer': typeof LegalDisclaimerRoute
+  '/legal-notice': typeof LegalNoticeRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
@@ -135,6 +144,7 @@ export interface FileRouteTypes {
     | '/cookie-settings'
     | '/cookies'
     | '/legal-disclaimer'
+    | '/legal-notice'
     | '/login'
     | '/privacy'
     | '/privacy-policy'
@@ -149,6 +159,7 @@ export interface FileRouteTypes {
     | '/cookie-settings'
     | '/cookies'
     | '/legal-disclaimer'
+    | '/legal-notice'
     | '/login'
     | '/privacy'
     | '/privacy-policy'
@@ -163,6 +174,7 @@ export interface FileRouteTypes {
     | '/cookie-settings'
     | '/cookies'
     | '/legal-disclaimer'
+    | '/legal-notice'
     | '/login'
     | '/privacy'
     | '/privacy-policy'
@@ -178,6 +190,7 @@ export interface RootRouteChildren {
   CookieSettingsRoute: typeof CookieSettingsRoute
   CookiesRoute: typeof CookiesRoute
   LegalDisclaimerRoute: typeof LegalDisclaimerRoute
+  LegalNoticeRoute: typeof LegalNoticeRoute
   LoginRoute: typeof LoginRoute
   PrivacyRoute: typeof PrivacyRoute
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
@@ -228,6 +241,13 @@ declare module '@tanstack/react-router' {
       path: '/legal-disclaimer'
       fullPath: '/legal-disclaimer'
       preLoaderRoute: typeof LegalDisclaimerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal-notice': {
+      id: '/legal-notice'
+      path: '/legal-notice'
+      fullPath: '/legal-notice'
+      preLoaderRoute: typeof LegalNoticeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -282,6 +302,7 @@ const rootRouteChildren: RootRouteChildren = {
   CookieSettingsRoute: CookieSettingsRoute,
   CookiesRoute: CookiesRoute,
   LegalDisclaimerRoute: LegalDisclaimerRoute,
+  LegalNoticeRoute: LegalNoticeRoute,
   LoginRoute: LoginRoute,
   PrivacyRoute: PrivacyRoute,
   PrivacyPolicyRoute: PrivacyPolicyRoute,
