@@ -11,6 +11,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { SiteShell } from "@/components/site/SiteShell";
 
 function NotFoundComponent() {
   return (
@@ -77,11 +78,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "VectorPay LLC — FinCEN Registered Money Services Business" },
+      {
+        name: "description",
+        content:
+          "VectorPay LLC supplies countertop terminals, card-present processing, verified bank payments, and instant settlement to United States merchants.",
+      },
+      { name: "author", content: "VectorPay LLC" },
+      { property: "og:title", content: "VectorPay LLC — FinCEN Registered MSB" },
+      {
+        property: "og:description",
+        content:
+          "Countertop terminals, card-present processing, verified bank payments, and instant settlement for U.S. merchants.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
@@ -119,8 +128,11 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <SiteShell>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+      </SiteShell>
     </QueryClientProvider>
   );
 }
+
