@@ -555,9 +555,7 @@ function OrderDetails({
               Customer has not completed bank verification yet.
             </p>
           )}
-          <p className="mt-1 text-muted-foreground">
-            Full account and routing numbers are encrypted at rest and never shown in the console.
-          </p>
+          <RevealAch id={String(row['id'])} hasBank={Boolean(row['bank_summary'])} />
         </section>
 
         {checks.length > 0 ? (
