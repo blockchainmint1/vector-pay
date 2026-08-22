@@ -89,9 +89,6 @@ export const Route = createFileRoute("/api/public/beekeeper")({
         const customerName = body.customer_name ?? body.name ?? "Beekeeper customer";
         const customerEmail = body.customer_email ?? body.email ?? null;
         const asset = (body.asset ?? "USDT").toUpperCase();
-        const assetAmount = Number.isFinite(body.asset_amount ?? NaN)
-          ? (body.asset_amount as number)
-          : 0;
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -127,6 +124,16 @@ export const Route = createFileRoute("/api/public/beekeeper")({
           body.fee_usd !== undefined && Number.isFinite(body.fee_usd)
             ? (body.fee_usd as number)
             : effectiveFee(usdAmount, feeBps, discountBps);
+
+        // Wallets often send only the USD amount. Derive the asset quantity from
+        // the net-of-fee USD at the quoted rate (1:1 for USD-pegged assets).
+        const rate = Number.isFinite(body.rate ?? NaN) && (body.rate as number) > 0
+          ? (body.rate as number)
+          : 1;
+        const netUsd = Math.max(0, usdAmount - feeUsd);
+        const assetAmount = Number.isFinite(body.asset_amount ?? NaN)
+          ? (body.asset_amount as number)
+          : Math.round((netUsd / rate) * 1e8) / 1e8;
         const now = new Date().toISOString();
 
         const { data: row, error } = await supabaseAdmin

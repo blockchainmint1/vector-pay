@@ -70,8 +70,11 @@ export async function authenticatePartner(request: Request): Promise<PartnerClie
 }
 
 /** Fee/discount basis points we apply for an account reference. */
+/** Standard partner pricing when no account-specific tier exists: 1%. */
+export const DEFAULT_FEE_BPS = 100;
+
 export async function resolveFeeTier(accountRef: string | null) {
-  if (!accountRef) return { feeBps: 0, discountBps: 0 };
+  if (!accountRef) return { feeBps: DEFAULT_FEE_BPS, discountBps: 0 };
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data } = await supabaseAdmin
     .from("fee_tiers")
@@ -79,7 +82,7 @@ export async function resolveFeeTier(accountRef: string | null) {
     .eq("account_ref", accountRef)
     .maybeSingle();
   return {
-    feeBps: data?.fee_bps ?? 0,
+    feeBps: data?.fee_bps ?? DEFAULT_FEE_BPS,
     discountBps: data?.discount_bps ?? 0,
   };
 }
