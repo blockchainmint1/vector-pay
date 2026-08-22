@@ -137,6 +137,8 @@ export const Route = createFileRoute("/api/public/beekeeper")({
             merchant_name: customerName,
             merchant_email: customerEmail,
             asset,
+            chain: (body.chain ?? body.network ?? asset).toLowerCase(),
+            destination_address: body.destination_address ?? body.address ?? null,
             asset_amount: assetAmount,
             usd_amount: usdAmount,
             rate: body.rate ?? null,
