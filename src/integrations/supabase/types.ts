@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      api_clients: {
+        Row: {
+          active: boolean
+          callback_secret: string | null
+          callback_url: string | null
+          created_at: string
+          id: string
+          key_hash: string
+          key_prefix: string
+          last_used_at: string | null
+          name: string
+        }
+        Insert: {
+          active?: boolean
+          callback_secret?: string | null
+          callback_url?: string | null
+          created_at?: string
+          id?: string
+          key_hash: string
+          key_prefix: string
+          last_used_at?: string | null
+          name: string
+        }
+        Update: {
+          active?: boolean
+          callback_secret?: string | null
+          callback_url?: string | null
+          created_at?: string
+          id?: string
+          key_hash?: string
+          key_prefix?: string
+          last_used_at?: string | null
+          name?: string
+        }
+        Relationships: []
+      }
       contact_submissions: {
         Row: {
           business_name: string | null
@@ -52,12 +88,16 @@ export type Database = {
       }
       crypto_transactions: {
         Row: {
+          account_ref: string | null
+          api_client_id: string | null
           asset: string
           asset_amount: number
           created_at: string
           created_by: string | null
           direction: Database["public"]["Enums"]["crypto_tx_direction"]
+          discount_bps: number
           external_reference: string | null
+          fee_bps: number
           fee_usd: number
           id: string
           merchant_email: string | null
@@ -68,16 +108,21 @@ export type Database = {
           rate: number | null
           source: string
           status: Database["public"]["Enums"]["crypto_tx_status"]
+          status_history: Json
           updated_at: string
           usd_amount: number
         }
         Insert: {
+          account_ref?: string | null
+          api_client_id?: string | null
           asset?: string
           asset_amount?: number
           created_at?: string
           created_by?: string | null
           direction: Database["public"]["Enums"]["crypto_tx_direction"]
+          discount_bps?: number
           external_reference?: string | null
+          fee_bps?: number
           fee_usd?: number
           id?: string
           merchant_email?: string | null
@@ -88,16 +133,21 @@ export type Database = {
           rate?: number | null
           source?: string
           status?: Database["public"]["Enums"]["crypto_tx_status"]
+          status_history?: Json
           updated_at?: string
           usd_amount?: number
         }
         Update: {
+          account_ref?: string | null
+          api_client_id?: string | null
           asset?: string
           asset_amount?: number
           created_at?: string
           created_by?: string | null
           direction?: Database["public"]["Enums"]["crypto_tx_direction"]
+          discount_bps?: number
           external_reference?: string | null
+          fee_bps?: number
           fee_usd?: number
           id?: string
           merchant_email?: string | null
@@ -108,8 +158,50 @@ export type Database = {
           rate?: number | null
           source?: string
           status?: Database["public"]["Enums"]["crypto_tx_status"]
+          status_history?: Json
           updated_at?: string
           usd_amount?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crypto_transactions_api_client_id_fkey"
+            columns: ["api_client_id"]
+            isOneToOne: false
+            referencedRelation: "api_clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fee_tiers: {
+        Row: {
+          account_ref: string
+          created_at: string
+          discount_bps: number
+          fee_bps: number
+          id: string
+          label: string | null
+          notes: string | null
+          updated_at: string
+        }
+        Insert: {
+          account_ref: string
+          created_at?: string
+          discount_bps?: number
+          fee_bps?: number
+          id?: string
+          label?: string | null
+          notes?: string | null
+          updated_at?: string
+        }
+        Update: {
+          account_ref?: string
+          created_at?: string
+          discount_bps?: number
+          fee_bps?: number
+          id?: string
+          label?: string | null
+          notes?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
