@@ -20,6 +20,7 @@ import {
   signalEvaluate,
   unseal,
 } from "./plaid.server";
+import type { Database } from "@/integrations/supabase/types";
 import type {
   AuthorizeResult,
   BankSummary,
@@ -142,10 +143,12 @@ export async function getOrder(reference: string): Promise<CheckoutOrder> {
   return toOrder(await loadRow(reference));
 }
 
+type TxStatus = Database["public"]["Enums"]["crypto_tx_status"];
+
 async function appendStatus(
   id: string,
   history: unknown,
-  status: string,
+  status: TxStatus,
   note: string,
   extra: Record<string, unknown>,
 ) {
@@ -357,7 +360,7 @@ export async function authorizeDebit(input: {
   }
 
   const anyWarn = checks.some((c) => c.status === "warn");
-  const nextStatus = anyWarn ? "verifying" : "debit_submitted";
+  const nextStatus: TxStatus = anyWarn ? "verifying" : "debit_submitted";
   await appendStatus(
     order.id,
     row['status_history'],
