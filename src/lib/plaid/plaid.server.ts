@@ -112,16 +112,28 @@ export function unseal<T>(stored: string): T {
 
 /* ─── Plaid calls ───────────────────────────────────────────────────── */
 
-export async function createLinkToken(clientUserId: string, redirectUri?: string) {
+export async function createLinkToken(
+  clientUserId: string,
+  redirectUri?: string,
+  contact?: { phone?: string | null; email?: string | null },
+) {
+  // A verified phone lets Plaid skip its returning-user SMS step.
+  const phone = (contact?.phone ?? "").trim();
+  const email = (contact?.email ?? "").trim();
   const base = {
     client_name: "VectorPay",
     language: "en",
     country_codes: ["US"],
-    user: { client_user_id: clientUserId },
+    user: {
+      client_user_id: clientUserId,
+      ...(/^\+[1-9]\d{7,14}$/.test(phone) ? { phone_number: phone } : {}),
+      ...(email.includes("@") ? { email_address: email } : {}),
+    },
     products: ["auth"],
     // Plaid rejects non-HTTPS redirect URIs; local dev simply omits it.
     ...(redirectUri && redirectUri.startsWith("https://") ? { redirect_uri: redirectUri } : {}),
   };
+
   const optional = env("PLAID_OPTIONAL_PRODUCTS")
     .split(",")
     .map((p) => p.trim().toLowerCase())

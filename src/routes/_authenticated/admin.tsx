@@ -373,18 +373,33 @@ function AdminPage() {
                         </td>
                         <td className="px-4 py-3">
                           <span className="block text-foreground">{row.merchant_name}</span>
+                          {row.merchant_email ? (
+                            <span className="block text-xs text-muted-foreground">
+                              {row.merchant_email}
+                            </span>
+                          ) : null}
                           {row.external_reference ? (
-                            <span className="text-xs text-muted-foreground">
+                            <span className="block text-xs text-muted-foreground">
                               {row.external_reference}
                             </span>
                           ) : null}
+                          <OrderDetails row={row} />
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
                           {Number(row.asset_amount)} {row.asset}
+                          {row.chain ? (
+                            <span className="block text-xs uppercase">{row.chain}</span>
+                          ) : null}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap text-foreground">
                           {usd(Number(row.usd_amount))}
+                          {Number(row.fee_usd) > 0 ? (
+                            <span className="block text-xs text-muted-foreground">
+                              fee {usd(Number(row.fee_usd))}
+                            </span>
+                          ) : null}
                         </td>
+
                         <td className="px-4 py-3 text-xs capitalize text-muted-foreground">
                           {row.source}
                         </td>
@@ -432,6 +447,60 @@ function AdminPage() {
 
 const inputClass =
   "w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-accent focus:ring-2 focus:ring-ring/40";
+
+const HIDDEN_PAYLOAD_KEYS = new Set([
+  "reference",
+  "order_id",
+  "external_reference",
+  "customer_name",
+  "name",
+  "customer_email",
+  "email",
+  "usd_amount",
+  "amount_usd",
+  "amount",
+  "asset",
+  "chain",
+  "network",
+  "side",
+  "type",
+  "direction",
+  "metadata",
+]);
+
+/** Everything else the wallet sent with the order, for ops visibility. */
+function OrderDetails({ row }: { row: Record<string, unknown> }) {
+  const payload = (row['payload'] ?? null) as Record<string, unknown> | null;
+  const entries: [string, string][] = [];
+  if (row['destination_address']) {
+    entries.push(["destination", String(row['destination_address'])]);
+  }
+  if (row['onchain_txid']) entries.push(["txid", String(row['onchain_txid'])]);
+  if (row['risk_decision']) entries.push(["risk", String(row['risk_decision'])]);
+  if (payload) {
+    for (const [k, v] of Object.entries(payload)) {
+      if (HIDDEN_PAYLOAD_KEYS.has(k) || v === null || v === undefined || v === "") continue;
+      entries.push([k, typeof v === "object" ? JSON.stringify(v) : String(v)]);
+    }
+  }
+  if (entries.length === 0) return null;
+  return (
+    <details className="mt-1 text-xs">
+      <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+        Details
+      </summary>
+      <dl className="mt-1.5 space-y-1">
+        {entries.map(([k, v]) => (
+          <div key={k} className="flex gap-2">
+            <dt className="shrink-0 text-muted-foreground">{k.replace(/_/g, " ")}</dt>
+            <dd className="break-all text-foreground">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (

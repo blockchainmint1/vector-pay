@@ -103,12 +103,18 @@ function toOrder(row: Row): CheckoutOrder {
     assetAmount: row['asset_amount'] === null ? null : num(row['asset_amount']),
     usdAmount: usd,
     feeUsd: fee,
-    // Fees are taken out of the order amount, not added on top: the customer's
-    // bank debit equals the USD amount they placed, and they receive net asset.
+    // The wallet quotes the fee on top of the asset value, so usd_amount is
+    // already the gross debit for a purchase; a sale pays out net of fee.
     totalUsd: row['direction'] === "cashout" ? Math.max(0, usd - fee) : usd,
     accountRef: str(row['account_ref']),
     customerName: str(row['merchant_name']),
+    customerEmail: str(row['merchant_email']),
+    customerPhone: str(
+      ((row['payload'] ?? {}) as Record<string, unknown>)['customer_phone'] ??
+        ((row['payload'] ?? {}) as Record<string, unknown>)['phone'],
+    ),
     destinationAddress: str(row['destination_address']),
+
     depositAddress: str(row['deposit_address']),
     bank,
     gateChecks: checks,
@@ -118,7 +124,7 @@ function toOrder(row: Row): CheckoutOrder {
 }
 
 const SELECT =
-  "id, direction, status, merchant_name, asset, chain, asset_amount, usd_amount, fee_usd, external_reference, account_ref, destination_address, deposit_address, onchain_txid, bank_summary, gate_checks, created_at, sealed_bank, status_history";
+  "id, direction, status, merchant_name, merchant_email, payload, asset, chain, asset_amount, usd_amount, fee_usd, external_reference, account_ref, destination_address, deposit_address, onchain_txid, bank_summary, gate_checks, created_at, sealed_bank, status_history";
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -171,7 +177,10 @@ async function appendStatus(
 
 export async function startBankLink(reference: string, redirectUri?: string) {
   const order = await getOrder(reference);
-  const r = await createLinkToken(`vp_${order.id}`, redirectUri);
+  const r = await createLinkToken(`vp_${order.id}`, redirectUri, {
+    phone: order.customerPhone,
+    email: order.customerEmail,
+  });
   return { linkToken: r.link_token, expiration: r.expiration };
 }
 

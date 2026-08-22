@@ -2,11 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import {
   authenticateSignedPartner,
-  effectiveFee,
+  feeFromGross,
   resolveFeeTier,
   serializeOrder,
   type OrderRow,
 } from "@/lib/partner-api.server";
+
 
 const ORDER_SELECT =
   "id, direction, status, merchant_name, asset, asset_amount, usd_amount, rate, fee_usd, fee_bps, discount_bps, account_ref, external_reference, occurred_at, updated_at";
@@ -37,12 +38,16 @@ const handoffSchema = z
     amount: num.optional(),
     usd_amount: num.optional(),
     amount_usd: num.optional(),
+    total_usd: num.optional(),
     rate: num.optional(),
     fee_usd: num.optional(),
+    customer_phone: z.string().optional(),
+    phone: z.string().optional(),
 
     metadata: z.record(z.string(), z.unknown()).optional(),
   })
   .passthrough();
+
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -80,7 +85,9 @@ export const Route = createFileRoute("/api/public/beekeeper")({
         const reference = body.reference ?? body.order_id ?? body.external_reference ?? "";
         if (!reference) return json({ error: "missing_reference" }, 400);
 
-        const usdAmount = body.usd_amount ?? body.amount_usd ?? body.amount ?? 0;
+        // Gross, fee-inclusive total the customer's bank is debited.
+        const usdAmount =
+          body.usd_amount ?? body.total_usd ?? body.amount_usd ?? body.amount ?? 0;
         if (!Number.isFinite(usdAmount) || usdAmount <= 0) {
           return json({ error: "invalid_usd_amount" }, 400);
         }
@@ -89,6 +96,7 @@ export const Route = createFileRoute("/api/public/beekeeper")({
         const customerName = body.customer_name ?? body.name ?? "Beekeeper customer";
         const customerEmail = body.customer_email ?? body.email ?? null;
         const asset = (body.asset ?? "USDT").toUpperCase();
+
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -120,13 +128,15 @@ export const Route = createFileRoute("/api/public/beekeeper")({
         }
 
         const { feeBps, discountBps } = await resolveFeeTier(accountRef);
+        // The wallet quotes the fee on top of the asset value: a $100 order of
+        // asset debits $101. So usd_amount is the gross, fee-inclusive total —
+        // when the wallet omits the fee we back it out of that total rather
+        // than charging a second fee on top.
         const feeUsd =
           body.fee_usd !== undefined && Number.isFinite(body.fee_usd)
             ? (body.fee_usd as number)
-            : effectiveFee(usdAmount, feeBps, discountBps);
+            : feeFromGross(usdAmount, feeBps, discountBps);
 
-        // Wallets often send only the USD amount. Derive the asset quantity from
-        // the net-of-fee USD at the quoted rate (1:1 for USD-pegged assets).
         const rate = Number.isFinite(body.rate ?? NaN) && (body.rate as number) > 0
           ? (body.rate as number)
           : 1;
@@ -134,6 +144,7 @@ export const Route = createFileRoute("/api/public/beekeeper")({
         const assetAmount = Number.isFinite(body.asset_amount ?? NaN)
           ? (body.asset_amount as number)
           : Math.round((netUsd / rate) * 1e8) / 1e8;
+
         const now = new Date().toISOString();
 
         const { data: row, error } = await supabaseAdmin
@@ -156,7 +167,14 @@ export const Route = createFileRoute("/api/public/beekeeper")({
             external_reference: reference,
             api_client_id: client.id,
             source: "beekeeper",
-            payload: (body.metadata ?? body) as never,
+            // Keep the wallet's full payload (plus any metadata) so ops can see
+            // everything sent and checkout can prefill contact details.
+            payload: {
+              ...(body as Record<string, unknown>),
+              ...((body.metadata ?? {}) as Record<string, unknown>),
+              customer_phone: body.customer_phone ?? body.phone ?? null,
+            } as never,
+
             occurred_at: now,
             status_history: [{ status: "pending", at: now, by: client.name }],
           })
