@@ -115,7 +115,9 @@ function AdminPage() {
   });
 
   const fulfillMutation = useMutation({
-    mutationFn: (vars: { id: string; txid: string; status?: Status }) => fulfill({ data: vars }),
+    mutationFn: (vars: { id: string; txid: string; status?: Status | undefined }) =>
+      fulfill({ data: vars.status ? { id: vars.id, txid: vars.txid, status: vars.status } : { id: vars.id, txid: vars.txid } }),
+
     onSuccess: () => {
       setError(null);
       queryClient.invalidateQueries({ queryKey: ["crypto-transactions"] });
