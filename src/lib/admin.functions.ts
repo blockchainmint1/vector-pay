@@ -22,7 +22,17 @@ const updateSchema = z.object({
   status: z.enum(["pending", "verifying", "debit_submitted", "settled", "returned", "awaiting_deposit", "confirming", "paying", "paid", "completed", "failed", "cancelled"]),
 });
 
+const fulfillSchema = z.object({
+  id: z.string().uuid(),
+  txid: z.string().trim().min(4).max(200),
+  status: z
+    .enum(["pending", "verifying", "debit_submitted", "settled", "returned", "awaiting_deposit", "confirming", "paying", "paid", "completed", "failed", "cancelled"])
+    .optional(),
+  notes: z.string().trim().max(2000).optional(),
+});
+
 const deleteSchema = z.object({ id: z.string().uuid() });
+
 
 const listSchema = z
   .object({
