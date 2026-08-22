@@ -2,11 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import {
   authenticateSignedPartner,
-  effectiveFee,
+  feeFromGross,
   resolveFeeTier,
   serializeOrder,
   type OrderRow,
 } from "@/lib/partner-api.server";
+
 
 const ORDER_SELECT =
   "id, direction, status, merchant_name, asset, asset_amount, usd_amount, rate, fee_usd, fee_bps, discount_bps, account_ref, external_reference, occurred_at, updated_at";
