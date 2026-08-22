@@ -43,6 +43,11 @@ const handoffSchema = z
     fee_usd: num.optional(),
     customer_phone: z.string().optional(),
     phone: z.string().optional(),
+    // Where the wallet wants the customer sent after checkout completes,
+    // e.g. https://wallet.example/wallet/order/BK-XXXX
+    return_url: z.string().optional(),
+    redirect_url: z.string().optional(),
+
 
     metadata: z.record(z.string(), z.unknown()).optional(),
   })
