@@ -45,7 +45,7 @@ export const authorizeCheckout = createServerFn({ method: "POST" })
     referenceSchema
       .extend({
         sealedRef: z.string().min(20).max(12000),
-        acceptedDisclaimers: z.array(z.string().max(80)).min(1).max(40),
+        acceptedDisclaimers: z.array(z.string().max(600)).min(1).max(40),
       })
       .parse(data),
   )
