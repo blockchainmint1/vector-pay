@@ -1,5 +1,7 @@
 import { createFileRoute, useSearch } from "@tanstack/react-router";
-import { PageHeader, Card } from "@/components/site/PageHeader";
+import { PageHeader } from "@/components/site/PageHeader";
+import { CheckoutFlow } from "@/components/site/CheckoutFlow";
+
 
 type CheckoutSearch = {
   reference?: string | undefined;
