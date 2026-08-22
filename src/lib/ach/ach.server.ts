@@ -28,7 +28,7 @@ type BankSummary = {
 type Ctx = { supabase: { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown }> }; userId: string };
 
 const FIELDS =
-  "id, direction, status, merchant_name, merchant_email, asset, asset_amount, usd_amount, fee_usd, external_reference, bank_summary, sealed_bank, risk_decision, authorized_at, ach_batch_id, ach_exported_at, occurred_at";
+  "id, direction, status, status_history, merchant_name, merchant_email, asset, asset_amount, usd_amount, fee_usd, external_reference, bank_summary, sealed_bank, risk_decision, authorized_at, ach_batch_id, ach_exported_at, occurred_at";
 
 export async function requireAdmin(context: Ctx) {
   const { data } = await context.supabase.rpc("has_role", {
