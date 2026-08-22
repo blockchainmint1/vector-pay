@@ -40,6 +40,9 @@ export interface CheckoutOrder {
   customerName: string | null;
   customerEmail: string | null;
   customerPhone: string | null;
+  /** Wallet-supplied page to send the customer back to once checkout finishes. */
+  returnUrl: string | null;
+
 
   destinationAddress: string | null;
   depositAddress: string | null;
