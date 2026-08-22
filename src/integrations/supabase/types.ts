@@ -50,15 +50,107 @@ export type Database = {
         }
         Relationships: []
       }
+      crypto_transactions: {
+        Row: {
+          asset: string
+          asset_amount: number
+          created_at: string
+          created_by: string | null
+          direction: Database["public"]["Enums"]["crypto_tx_direction"]
+          external_reference: string | null
+          fee_usd: number
+          id: string
+          merchant_email: string | null
+          merchant_name: string
+          notes: string | null
+          occurred_at: string
+          payload: Json | null
+          rate: number | null
+          source: string
+          status: Database["public"]["Enums"]["crypto_tx_status"]
+          updated_at: string
+          usd_amount: number
+        }
+        Insert: {
+          asset?: string
+          asset_amount?: number
+          created_at?: string
+          created_by?: string | null
+          direction: Database["public"]["Enums"]["crypto_tx_direction"]
+          external_reference?: string | null
+          fee_usd?: number
+          id?: string
+          merchant_email?: string | null
+          merchant_name: string
+          notes?: string | null
+          occurred_at?: string
+          payload?: Json | null
+          rate?: number | null
+          source?: string
+          status?: Database["public"]["Enums"]["crypto_tx_status"]
+          updated_at?: string
+          usd_amount?: number
+        }
+        Update: {
+          asset?: string
+          asset_amount?: number
+          created_at?: string
+          created_by?: string | null
+          direction?: Database["public"]["Enums"]["crypto_tx_direction"]
+          external_reference?: string | null
+          fee_usd?: number
+          id?: string
+          merchant_email?: string | null
+          merchant_name?: string
+          notes?: string | null
+          occurred_at?: string
+          payload?: Json | null
+          rate?: number | null
+          source?: string
+          status?: Database["public"]["Enums"]["crypto_tx_status"]
+          updated_at?: string
+          usd_amount?: number
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "staff"
+      crypto_tx_direction: "topup" | "cashout"
+      crypto_tx_status: "pending" | "completed" | "failed" | "cancelled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -185,6 +277,10 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "staff"],
+      crypto_tx_direction: ["topup", "cashout"],
+      crypto_tx_status: ["pending", "completed", "failed", "cancelled"],
+    },
   },
 } as const
