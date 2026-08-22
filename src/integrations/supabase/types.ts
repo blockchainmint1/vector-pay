@@ -88,24 +88,35 @@ export type Database = {
       }
       crypto_transactions: {
         Row: {
+          accepted_disclaimers: Json | null
           account_ref: string | null
           api_client_id: string | null
           asset: string
           asset_amount: number
+          authorized_at: string | null
+          bank_summary: Json | null
+          bank_verified_at: string | null
+          chain: string | null
           created_at: string
           created_by: string | null
+          deposit_address: string | null
+          destination_address: string | null
           direction: Database["public"]["Enums"]["crypto_tx_direction"]
           discount_bps: number
           external_reference: string | null
           fee_bps: number
           fee_usd: number
+          gate_checks: Json | null
           id: string
           merchant_email: string | null
           merchant_name: string
           notes: string | null
           occurred_at: string
+          onchain_txid: string | null
           payload: Json | null
           rate: number | null
+          risk_decision: string | null
+          sealed_bank: string | null
           source: string
           status: Database["public"]["Enums"]["crypto_tx_status"]
           status_history: Json
@@ -113,24 +124,35 @@ export type Database = {
           usd_amount: number
         }
         Insert: {
+          accepted_disclaimers?: Json | null
           account_ref?: string | null
           api_client_id?: string | null
           asset?: string
           asset_amount?: number
+          authorized_at?: string | null
+          bank_summary?: Json | null
+          bank_verified_at?: string | null
+          chain?: string | null
           created_at?: string
           created_by?: string | null
+          deposit_address?: string | null
+          destination_address?: string | null
           direction: Database["public"]["Enums"]["crypto_tx_direction"]
           discount_bps?: number
           external_reference?: string | null
           fee_bps?: number
           fee_usd?: number
+          gate_checks?: Json | null
           id?: string
           merchant_email?: string | null
           merchant_name: string
           notes?: string | null
           occurred_at?: string
+          onchain_txid?: string | null
           payload?: Json | null
           rate?: number | null
+          risk_decision?: string | null
+          sealed_bank?: string | null
           source?: string
           status?: Database["public"]["Enums"]["crypto_tx_status"]
           status_history?: Json
@@ -138,24 +160,35 @@ export type Database = {
           usd_amount?: number
         }
         Update: {
+          accepted_disclaimers?: Json | null
           account_ref?: string | null
           api_client_id?: string | null
           asset?: string
           asset_amount?: number
+          authorized_at?: string | null
+          bank_summary?: Json | null
+          bank_verified_at?: string | null
+          chain?: string | null
           created_at?: string
           created_by?: string | null
+          deposit_address?: string | null
+          destination_address?: string | null
           direction?: Database["public"]["Enums"]["crypto_tx_direction"]
           discount_bps?: number
           external_reference?: string | null
           fee_bps?: number
           fee_usd?: number
+          gate_checks?: Json | null
           id?: string
           merchant_email?: string | null
           merchant_name?: string
           notes?: string | null
           occurred_at?: string
+          onchain_txid?: string | null
           payload?: Json | null
           rate?: number | null
+          risk_decision?: string | null
+          sealed_bank?: string | null
           source?: string
           status?: Database["public"]["Enums"]["crypto_tx_status"]
           status_history?: Json
@@ -242,7 +275,19 @@ export type Database = {
     Enums: {
       app_role: "admin" | "staff"
       crypto_tx_direction: "topup" | "cashout"
-      crypto_tx_status: "pending" | "completed" | "failed" | "cancelled"
+      crypto_tx_status:
+        | "pending"
+        | "completed"
+        | "failed"
+        | "cancelled"
+        | "verifying"
+        | "debit_submitted"
+        | "returned"
+        | "settled"
+        | "awaiting_deposit"
+        | "confirming"
+        | "paying"
+        | "paid"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -372,7 +417,20 @@ export const Constants = {
     Enums: {
       app_role: ["admin", "staff"],
       crypto_tx_direction: ["topup", "cashout"],
-      crypto_tx_status: ["pending", "completed", "failed", "cancelled"],
+      crypto_tx_status: [
+        "pending",
+        "completed",
+        "failed",
+        "cancelled",
+        "verifying",
+        "debit_submitted",
+        "returned",
+        "settled",
+        "awaiting_deposit",
+        "confirming",
+        "paying",
+        "paid",
+      ],
     },
   },
 } as const

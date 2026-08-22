@@ -1,5 +1,7 @@
 import { createFileRoute, useSearch } from "@tanstack/react-router";
-import { PageHeader, Card } from "@/components/site/PageHeader";
+import { PageHeader } from "@/components/site/PageHeader";
+import { CheckoutFlow } from "@/components/site/CheckoutFlow";
+
 
 type CheckoutSearch = {
   reference?: string | undefined;
@@ -42,67 +44,21 @@ export const Route = createFileRoute("/checkout")({
 function CheckoutPage() {
   const search = useSearch({ from: "/checkout" });
   const reference = search.reference ?? search.order_id ?? null;
-  const amount = search.usd_amount ? Number(search.usd_amount) : null;
 
   return (
     <>
       <PageHeader
         badge="Secure Payment Authorization"
         title="Complete your payment"
-        subtitle="Verify your bank account and authorize the debit to finalize this order."
+        subtitle="Verify your bank account and authorize the transfer to finalize this order."
       />
 
       <section className="bg-background py-16">
         <div className="container mx-auto max-w-xl px-4">
-          <Card>
-            <h2 className="text-lg font-semibold text-foreground">Order summary</h2>
-            <dl className="mt-5 space-y-3 text-sm">
-              <Row label="Reference" value={reference ?? "—"} />
-              <Row label="Account" value={search.account_ref ?? "—"} />
-              <Row
-                label="Amount"
-                value={
-                  amount !== null && Number.isFinite(amount)
-                    ? new Intl.NumberFormat("en-US", {
-                        style: "currency",
-                        currency: "USD",
-                      }).format(amount)
-                    : "—"
-                }
-              />
-            </dl>
-
-            <div className="mt-8 rounded-md border border-border bg-muted/40 p-5">
-              <h3 className="text-sm font-semibold text-foreground">Bank verification</h3>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Bank account verification and payment authorization for this order are being
-                enabled. Your wallet provider will keep you updated on the order status.
-              </p>
-              <button
-                type="button"
-                disabled
-                className="bg-gradient-primary mt-5 inline-flex h-11 w-full items-center justify-center rounded-md text-sm font-semibold text-background opacity-60"
-              >
-                Connect bank account
-              </button>
-            </div>
-
-            <p className="mt-6 text-xs text-muted-foreground">
-              VectorPay LLC is a FinCEN-registered Money Services Business. Payments are processed
-              via ACH debit from the verified account. Never share your credentials with anyone.
-            </p>
-          </Card>
+          <CheckoutFlow reference={reference} />
         </div>
       </section>
     </>
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between gap-4 border-b border-border pb-3 last:border-0">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-medium text-foreground">{value}</dd>
-    </div>
-  );
-}

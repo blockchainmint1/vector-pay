@@ -29,12 +29,17 @@ const handoffSchema = z
     customer_email: z.string().optional(),
     email: z.string().optional(),
     asset: z.string().optional(),
+    chain: z.string().optional(),
+    network: z.string().optional(),
+    destination_address: z.string().optional(),
+    address: z.string().optional(),
     asset_amount: num.optional(),
     amount: num.optional(),
     usd_amount: num.optional(),
     amount_usd: num.optional(),
     rate: num.optional(),
     fee_usd: num.optional(),
+
     metadata: z.record(z.string(), z.unknown()).optional(),
   })
   .passthrough();
@@ -132,6 +137,8 @@ export const Route = createFileRoute("/api/public/beekeeper")({
             merchant_name: customerName,
             merchant_email: customerEmail,
             asset,
+            chain: (body.chain ?? body.network ?? asset).toLowerCase(),
+            destination_address: body.destination_address ?? body.address ?? null,
             asset_amount: assetAmount,
             usd_amount: usdAmount,
             rate: body.rate ?? null,
