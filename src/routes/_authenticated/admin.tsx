@@ -4,6 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminIntegrations } from "@/components/site/AdminIntegrations";
+import { AchOperations } from "@/components/site/AchOperations";
+import { revealAchDetails } from "@/lib/ach/ach.functions";
 import {
   createCryptoTransaction,
   deleteCryptoTransaction,
@@ -461,6 +463,8 @@ function AdminPage() {
           </div>
         </div>
 
+        <AchOperations />
+
         <AdminIntegrations />
       </div>
     </section>
@@ -651,6 +655,78 @@ function OrderDetails({
         ) : null}
       </div>
     </details>
+  );
+}
+
+/** Admin-only, audited reveal of the full account + routing numbers. */
+function RevealAch({ id, hasBank }: { id: string; hasBank: boolean }) {
+  const reveal = useServerFn(revealAchDetails);
+  const [reason, setReason] = useState("");
+  const [open, setOpen] = useState(false);
+
+  const mutation = useMutation({
+    mutationFn: () => reveal({ data: { id, reason: reason.trim() } }),
+  });
+
+  if (!hasBank) {
+    return (
+      <p className="mt-1 text-muted-foreground">
+        Full account and routing numbers appear here once the customer verifies a bank account.
+      </p>
+    );
+  }
+
+  const d = mutation.data;
+
+  return (
+    <div className="mt-2 rounded-md border border-border bg-muted/30 p-2">
+      {d ? (
+        <dl className="space-y-1">
+          <Row k="holder" v={d.holderName || "—"} />
+          <Row k="account type" v={d.accountType ?? "—"} />
+          <Row k="account number" v={d.accountNumber} />
+          <Row k="routing number" v={d.routingNumber} />
+          <Row k="debit amount" v={usd(d.amount)} />
+          <p className="pt-1 text-muted-foreground">
+            This reveal is recorded in the bank-data audit trail. Do not store these numbers outside
+            your bank portal.
+          </p>
+        </dl>
+      ) : open ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Reason (e.g. manual ACH origination)"
+            className="min-w-[220px] flex-1 rounded-md border border-input bg-background px-2 py-1.5 text-xs text-foreground outline-none focus:border-accent"
+          />
+          <button
+            type="button"
+            disabled={reason.trim().length < 3 || mutation.isPending}
+            onClick={() => mutation.mutate()}
+            className="inline-flex h-8 items-center rounded-md border border-input px-3 text-xs font-medium text-foreground disabled:opacity-50"
+          >
+            {mutation.isPending ? "Decrypting…" : "Confirm reveal"}
+          </button>
+          {mutation.error ? (
+            <span className="text-destructive">{(mutation.error as Error).message}</span>
+          ) : null}
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-muted-foreground">
+            Full account and routing numbers are encrypted at rest.
+          </span>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="inline-flex h-8 items-center rounded-md border border-input px-3 text-xs font-medium text-foreground"
+          >
+            Reveal ACH details
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
