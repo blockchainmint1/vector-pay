@@ -2,12 +2,13 @@ import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { PageHeader, Card } from "@/components/site/PageHeader";
 
 type CheckoutSearch = {
-  reference?: string;
-  order_id?: string;
-  side?: string;
-  usd_amount?: string;
-  account_ref?: string;
+  reference?: string | undefined;
+  order_id?: string | undefined;
+  side?: string | undefined;
+  usd_amount?: string | undefined;
+  account_ref?: string | undefined;
 };
+
 
 export const Route = createFileRoute("/checkout")({
   validateSearch: (search: Record<string, unknown>): CheckoutSearch => ({
