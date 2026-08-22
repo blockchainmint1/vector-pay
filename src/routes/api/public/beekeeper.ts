@@ -43,6 +43,11 @@ const handoffSchema = z
     fee_usd: num.optional(),
     customer_phone: z.string().optional(),
     phone: z.string().optional(),
+    // Where the wallet wants the customer sent after checkout completes,
+    // e.g. https://wallet.example/wallet/order/BK-XXXX
+    return_url: z.string().optional(),
+    redirect_url: z.string().optional(),
+
 
     metadata: z.record(z.string(), z.unknown()).optional(),
   })
@@ -173,6 +178,8 @@ export const Route = createFileRoute("/api/public/beekeeper")({
               ...(body as Record<string, unknown>),
               ...((body.metadata ?? {}) as Record<string, unknown>),
               customer_phone: body.customer_phone ?? body.phone ?? null,
+              return_url: body.return_url ?? body.redirect_url ?? null,
+
             } as never,
 
             occurred_at: now,

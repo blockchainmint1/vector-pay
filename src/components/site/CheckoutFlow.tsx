@@ -46,6 +46,8 @@ export function CheckoutFlow({ reference }: { reference: string | null }) {
   const [txid, setTxid] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [returnSeconds, setReturnSeconds] = useState(6);
+
 
   const disclaimers = useMemo(
     () => (order?.direction === "cashout" ? PAYOUT_DISCLAIMERS : DEBIT_DISCLAIMERS),
@@ -85,6 +87,25 @@ export function CheckoutFlow({ reference }: { reference: string | null }) {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  // Once the order is authorized, hand the customer back to the wallet's own
+  // confirmation page. The countdown leaves time to read the receipt first.
+  const returnUrl = phase === "done" ? (order?.returnUrl ?? null) : null;
+  useEffect(() => {
+    if (!returnUrl) return;
+    setReturnSeconds(6);
+    const tick = window.setInterval(() => {
+      setReturnSeconds((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    const jump = window.setTimeout(() => {
+      window.location.assign(returnUrl);
+    }, 6000);
+    return () => {
+      window.clearInterval(tick);
+      window.clearTimeout(jump);
+    };
+  }, [returnUrl]);
+
 
   async function connectBank() {
     if (!reference) return;
@@ -323,8 +344,24 @@ export function CheckoutFlow({ reference }: { reference: string | null }) {
           <p className="mt-4 text-sm text-muted-foreground">
             Reference <span className="font-medium text-foreground">{order.reference}</span>
           </p>
+          {order.returnUrl ? (
+            <>
+              <a
+                href={order.returnUrl}
+                className="bg-gradient-primary mt-6 inline-flex h-11 w-full items-center justify-center rounded-md text-sm font-semibold text-background"
+              >
+                Return to your wallet
+              </a>
+              <p className="mt-3 text-xs text-muted-foreground">
+                {returnSeconds > 0
+                  ? `Taking you back to your order confirmation in ${returnSeconds}s…`
+                  : "Taking you back to your order confirmation…"}
+              </p>
+            </>
+          ) : null}
         </Card>
       ) : null}
+
 
       {checks.length ? (
         <Card>
