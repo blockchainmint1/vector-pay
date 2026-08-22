@@ -408,8 +408,11 @@ function AdminPage() {
             </div>
           </div>
         </div>
+
+        <AdminIntegrations />
       </div>
     </section>
+
   );
 }
 
