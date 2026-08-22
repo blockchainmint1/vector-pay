@@ -157,7 +157,9 @@ export async function authenticateSignedPartner(
   request: Request,
   rawBody: string,
 ): Promise<PartnerClient | null> {
-  const secret = process.env['BEEKEEPER_WEBHOOK_SECRET'];
+  // Secret has been stored under both names; accept either.
+  const secret =
+    process.env['BEEKEEPER_WEBHOOK_SECRET'] || process.env['BEEKEEPER_WEBHOOK'];
   if (!secret) return null;
 
   const header =
