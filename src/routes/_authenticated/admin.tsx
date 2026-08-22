@@ -397,7 +397,14 @@ function AdminPage() {
                               {row.external_reference}
                             </span>
                           ) : null}
-                          <OrderDetails row={row} />
+                          <OrderDetails
+                            row={row}
+                            busy={fulfillMutation.isPending}
+                            onFulfill={(txid, status) =>
+                              fulfillMutation.mutate({ id: row.id, txid, status })
+                            }
+                          />
+
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
                           {Number(row.asset_amount)} {row.asset}
