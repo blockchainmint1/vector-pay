@@ -92,6 +92,18 @@ export function effectiveFee(usdAmount: number, feeBps: number, discountBps: num
   return Math.round(usdAmount * netBps) / 10000;
 }
 
+/**
+ * Fee carved out of a gross, fee-inclusive total. Wallets quote the fee on top
+ * of the asset value ($100 of asset -> $101 debited), so when they send only
+ * the total we back the fee out of it instead of adding a second fee.
+ */
+export function feeFromGross(grossUsd: number, feeBps: number, discountBps: number) {
+  const netBps = Math.max(0, feeBps - discountBps);
+  if (netBps === 0) return 0;
+  return Math.round((grossUsd * netBps * 100) / (10000 + netBps)) / 100;
+}
+
+
 export type OrderRow = {
   id: string;
   direction: string;
