@@ -147,3 +147,51 @@ export async function notifyPartner(
     // Delivery failures are non-fatal; partners can poll GET /api/public/orders/:id
   }
 }
+
+/**
+ * Shared-secret authentication for wallet partners that sign the raw request
+ * body with HMAC-SHA256 instead of holding a VectorPay API key.
+ * Header: X-Beekeeper-Signature: <hex> (sha256=<hex> also accepted).
+ */
+export async function authenticateSignedPartner(
+  request: Request,
+  rawBody: string,
+): Promise<PartnerClient | null> {
+  const secret = process.env['BEEKEEPER_WEBHOOK_SECRET'];
+  if (!secret) return null;
+
+  const header =
+    request.headers.get("x-beekeeper-signature") ??
+    request.headers.get("x-vectorpay-signature") ??
+    "";
+  const provided = header.trim().replace(/^sha256=/i, "");
+  if (!provided) return null;
+
+  const expected = createHmac("sha256", secret).update(rawBody).digest("hex");
+  if (!safeEqualHex(provided.toLowerCase(), expected)) return null;
+
+  const partnerName = request.headers.get("x-partner-name")?.trim() || "Beekeeper Wallet";
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+  const { data: existing } = await supabaseAdmin
+    .from("api_clients")
+    .select("id, name, callback_url, callback_secret, active")
+    .eq("name", partnerName)
+    .maybeSingle();
+
+  if (existing) return existing.active ? (existing as PartnerClient) : null;
+
+  const { data: created, error } = await supabaseAdmin
+    .from("api_clients")
+    .insert({
+      name: partnerName,
+      key_prefix: `sig_${randomBytes(3).toString("hex")}`,
+      key_hash: hashKey(randomBytes(32).toString("hex")),
+      active: true,
+    })
+    .select("id, name, callback_url, callback_secret, active")
+    .single();
+
+  if (error || !created) return null;
+  return created as PartnerClient;
+}
