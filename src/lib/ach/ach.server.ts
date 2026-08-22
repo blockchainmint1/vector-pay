@@ -25,7 +25,30 @@ type BankSummary = {
   holderNames?: string[];
 };
 
-type Ctx = { supabase: { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown }> }; userId: string };
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Ctx = { supabase: any; userId: string };
+
+export type QueueOrder = {
+  id: string;
+  reference: string;
+  customer: string;
+  status: string;
+  amount: number;
+  asset: string;
+  institution: string | null;
+  mask: string | null;
+  risk: string | null;
+  authorizedAt: string | null;
+};
+
+export type AccessLogEntry = {
+  id: string;
+  action: string;
+  reference: string | null;
+  reason: string | null;
+  fileName: string | null;
+  created_at: string;
+};
 
 const FIELDS =
   "id, direction, status, status_history, merchant_name, merchant_email, asset, asset_amount, usd_amount, fee_usd, external_reference, bank_summary, sealed_bank, risk_decision, authorized_at, ach_batch_id, ach_exported_at, occurred_at";
@@ -93,7 +116,11 @@ export async function revealBankDetails(id: string, reason: string, actorId: str
 }
 
 /** Authorized bank-debit orders that have not been exported into an ACH file. */
-export async function exportQueue() {
+export async function exportQueue(): Promise<{
+  configured: boolean;
+  missingSecrets: string[];
+  orders: QueueOrder[];
+}> {
   const db = await admin();
   const { data, error } = await db
     .from("crypto_transactions")
@@ -112,7 +139,7 @@ export async function exportQueue() {
   return {
     configured: missingNachaSecrets().length === 0,
     missingSecrets: missingNachaSecrets(),
-    orders: rows.map((r: any) => {
+    orders: rows.map((r: any): QueueOrder => {
       const summary = (r.bank_summary ?? {}) as BankSummary;
       return {
         id: r.id as string,
@@ -227,20 +254,23 @@ export async function buildBatch(
   };
 }
 
-export async function accessLog() {
+export async function accessLog(): Promise<AccessLogEntry[]> {
   const db = await admin();
   const { data, error } = await db
     .from("ach_access_log")
-    .select("id, action, reference, detail, created_at, actor_id")
+    .select("id, action, reference, detail, created_at")
     .order("created_at", { ascending: false })
     .limit(50);
   if (error) throw new Error(error.message);
-  return (data ?? []) as {
-    id: string;
-    action: string;
-    reference: string | null;
-    detail: Record<string, unknown>;
-    created_at: string;
-    actor_id: string | null;
-  }[];
+  return (data ?? []).map((r: any): AccessLogEntry => {
+    const detail = (r.detail ?? {}) as Record<string, unknown>;
+    return {
+      id: String(r.id),
+      action: String(r.action),
+      reference: r.reference ? String(r.reference) : null,
+      reason: typeof detail["reason"] === "string" ? detail["reason"] : null,
+      fileName: typeof detail["file_name"] === "string" ? detail["file_name"] : null,
+      created_at: String(r.created_at),
+    };
+  });
 }

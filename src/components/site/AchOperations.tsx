@@ -33,6 +33,7 @@ export function AchOperations() {
   const logQuery = useQuery({ queryKey: ["ach-log"], queryFn: () => log() });
 
   const orders = queueQuery.data?.orders ?? [];
+  const logEntries = logQuery.data ?? [];
   const ids = orders.filter((o) => selected[o.id]).map((o) => o.id);
   const total = orders.filter((o) => selected[o.id]).reduce((a, o) => a + o.amount, 0);
 
@@ -209,19 +210,15 @@ export function AchOperations() {
             Bank-data audit trail
           </summary>
           <ul className="mt-2 space-y-1 text-muted-foreground">
-            {(logQuery.data ?? []).length === 0 ? (
+            {logEntries.length === 0 ? (
               <li>No bank data has been revealed or exported yet.</li>
             ) : (
-              (logQuery.data ?? []).map((entry) => (
+              logEntries.map((entry) => (
                 <li key={entry.id}>
                   {new Date(entry.created_at).toLocaleString()} — {entry.action.replace(/_/g, " ")}
                   {entry.reference ? ` · ${entry.reference}` : ""}
-                  {typeof entry.detail?.["reason"] === "string"
-                    ? ` · “${entry.detail["reason"] as string}”`
-                    : ""}
-                  {typeof entry.detail?.["file_name"] === "string"
-                    ? ` · ${entry.detail["file_name"] as string}`
-                    : ""}
+                  {entry.reason ? ` · “${entry.reason}”` : ""}
+                  {entry.fileName ? ` · ${entry.fileName}` : ""}
                 </li>
               ))
             )}
