@@ -154,7 +154,7 @@ function AdminPage() {
             <h1 className="text-3xl font-bold text-foreground">Operations Console</h1>
             <p className="mt-2 text-sm text-muted-foreground">
               Internal ledger for account topups and cashouts. Entries can be recorded manually or
-              received automatically from Beekeeper Wallet.
+              received automatically through the partner order API.
             </p>
           </div>
           <button
