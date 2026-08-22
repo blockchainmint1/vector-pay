@@ -88,7 +88,7 @@ export const Route = createFileRoute("/api/public/orders")({
             external_reference: order.reference,
             api_client_id: client.id,
             source: "api",
-            payload: order.metadata ?? null,
+            payload: (order.metadata ?? null) as never,
             occurred_at: now,
             status_history: [{ status: order.status, at: now, by: client.name }],
           })
