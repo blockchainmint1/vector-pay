@@ -1,0 +1,162 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod";
+import {
+  authenticateSignedPartner,
+  effectiveFee,
+  resolveFeeTier,
+  serializeOrder,
+  type OrderRow,
+} from "@/lib/partner-api.server";
+
+const ORDER_SELECT =
+  "id, direction, status, merchant_name, asset, asset_amount, usd_amount, rate, fee_usd, fee_bps, discount_bps, account_ref, external_reference, occurred_at, updated_at";
+
+const num = z.union([z.number(), z.string()]).transform((v) => Number(v));
+
+/** Lenient shape: accepts the common field aliases wallet partners send. */
+const handoffSchema = z
+  .object({
+    side: z.string().optional(),
+    type: z.string().optional(),
+    direction: z.string().optional(),
+    reference: z.string().optional(),
+    order_id: z.string().optional(),
+    external_reference: z.string().optional(),
+    account_ref: z.string().optional(),
+    user_id: z.string().optional(),
+    customer_name: z.string().optional(),
+    name: z.string().optional(),
+    customer_email: z.string().optional(),
+    email: z.string().optional(),
+    asset: z.string().optional(),
+    asset_amount: num.optional(),
+    amount: num.optional(),
+    usd_amount: num.optional(),
+    amount_usd: num.optional(),
+    rate: num.optional(),
+    fee_usd: num.optional(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
+  })
+  .passthrough();
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+}
+
+export const Route = createFileRoute("/api/public/beekeeper")({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        const rawBody = await request.text();
+        const client = await authenticateSignedPartner(request, rawBody);
+        if (!client) return json({ error: "unauthorized" }, 401);
+
+        let raw: unknown;
+        try {
+          raw = JSON.parse(rawBody);
+        } catch {
+          return json({ error: "invalid_json" }, 400);
+        }
+
+        const parsed = handoffSchema.safeParse(raw);
+        if (!parsed.success) {
+          return json({ error: "invalid_request", details: parsed.error.issues }, 400);
+        }
+        const body = parsed.data;
+
+        const sideRaw = (body.side ?? body.type ?? body.direction ?? "").toLowerCase();
+        if (!sideRaw) return json({ error: "missing_side" }, 400);
+        const direction =
+          sideRaw === "buy" || sideRaw === "topup" || sideRaw === "deposit" ? "topup" : "cashout";
+
+        const reference = body.reference ?? body.order_id ?? body.external_reference ?? "";
+        if (!reference) return json({ error: "missing_reference" }, 400);
+
+        const usdAmount = body.usd_amount ?? body.amount_usd ?? body.amount ?? 0;
+        if (!Number.isFinite(usdAmount) || usdAmount <= 0) {
+          return json({ error: "invalid_usd_amount" }, 400);
+        }
+
+        const accountRef = body.account_ref ?? body.user_id ?? null;
+        const customerName = body.customer_name ?? body.name ?? "Beekeeper customer";
+        const customerEmail = body.customer_email ?? body.email ?? null;
+        const asset = (body.asset ?? "USDT").toUpperCase();
+        const assetAmount = Number.isFinite(body.asset_amount ?? NaN)
+          ? (body.asset_amount as number)
+          : 0;
+
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+        const { data: existing } = await supabaseAdmin
+          .from("crypto_transactions")
+          .select(ORDER_SELECT)
+          .eq("api_client_id", client.id)
+          .eq("external_reference", reference)
+          .maybeSingle();
+
+        const checkoutBase = `${new URL(request.url).origin}/checkout`;
+        const checkoutUrl = (orderId: string) =>
+          `${checkoutBase}?order_id=${encodeURIComponent(orderId)}&reference=${encodeURIComponent(
+            reference,
+          )}&usd_amount=${encodeURIComponent(String(usdAmount))}${
+            accountRef ? `&account_ref=${encodeURIComponent(accountRef)}` : ""
+          }`;
+
+        if (existing) {
+          const row = existing as OrderRow;
+          return json(
+            {
+              order: serializeOrder(row),
+              checkout_url: checkoutUrl(row.id),
+              idempotent: true,
+            },
+            200,
+          );
+        }
+
+        const { feeBps, discountBps } = await resolveFeeTier(accountRef);
+        const feeUsd =
+          body.fee_usd !== undefined && Number.isFinite(body.fee_usd)
+            ? (body.fee_usd as number)
+            : effectiveFee(usdAmount, feeBps, discountBps);
+        const now = new Date().toISOString();
+
+        const { data: row, error } = await supabaseAdmin
+          .from("crypto_transactions")
+          .insert({
+            direction,
+            status: "pending",
+            merchant_name: customerName,
+            merchant_email: customerEmail,
+            asset,
+            asset_amount: assetAmount,
+            usd_amount: usdAmount,
+            rate: body.rate ?? null,
+            fee_usd: feeUsd,
+            fee_bps: feeBps,
+            discount_bps: discountBps,
+            account_ref: accountRef,
+            external_reference: reference,
+            api_client_id: client.id,
+            source: "beekeeper",
+            payload: (body.metadata ?? body) as never,
+            occurred_at: now,
+            status_history: [{ status: "pending", at: now, by: client.name }],
+          })
+          .select(ORDER_SELECT)
+          .single();
+
+        if (error) return json({ error: "create_failed", message: error.message }, 500);
+
+        const created = row as OrderRow;
+        return json(
+          { order: serializeOrder(created), checkout_url: checkoutUrl(created.id) },
+          201,
+        );
+      },
+    },
+  },
+});
