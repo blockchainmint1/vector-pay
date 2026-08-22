@@ -134,6 +134,63 @@ export const updateCryptoTransactionStatus = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+/** Ops records the on-chain send (txid) and optionally advances the order. */
+export const fulfillCryptoTransaction = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => fulfillSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    const { data: current, error: readError } = await context.supabase
+      .from("crypto_transactions")
+      .select("id, status, status_history, api_client_id, external_reference, account_ref, notes")
+      .eq("id", data.id)
+      .single();
+    if (readError) throw new Error(readError.message);
+
+    const history = Array.isArray(current.status_history) ? current.status_history : [];
+    const at = new Date().toISOString();
+    const nextStatus = data.status ?? current.status;
+
+    const patch: Record<string, unknown> = {
+      onchain_txid: data.txid,
+      status: nextStatus,
+      status_history: [
+        ...history,
+        { status: nextStatus, at, by: "console", note: `On-chain send recorded: ${data.txid}` },
+      ],
+    };
+    if (data.notes) patch['notes'] = data.notes;
+
+    const { error } = await context.supabase
+      .from("crypto_transactions")
+      .update(patch)
+      .eq("id", data.id);
+    if (error) throw new Error(error.message);
+
+    if (current.api_client_id) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { notifyPartner } = await import("@/lib/partner-api.server");
+      const { data: client } = await supabaseAdmin
+        .from("api_clients")
+        .select("callback_url, callback_secret, active")
+        .eq("id", current.api_client_id)
+        .maybeSingle();
+      if (client?.active) {
+        await notifyPartner(client, {
+          event: "order.fulfilled",
+          order_id: current.id,
+          reference: current.external_reference,
+          account_ref: current.account_ref,
+          status: nextStatus,
+          previous_status: current.status,
+          onchain_txid: data.txid,
+          occurred_at: at,
+        });
+      }
+    }
+
+    return { ok: true as const };
+  });
+
 
 export const deleteCryptoTransaction = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
