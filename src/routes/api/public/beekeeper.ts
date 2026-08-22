@@ -85,7 +85,9 @@ export const Route = createFileRoute("/api/public/beekeeper")({
         const reference = body.reference ?? body.order_id ?? body.external_reference ?? "";
         if (!reference) return json({ error: "missing_reference" }, 400);
 
-        const usdAmount = body.usd_amount ?? body.amount_usd ?? body.amount ?? 0;
+        // Gross, fee-inclusive total the customer's bank is debited.
+        const usdAmount =
+          body.usd_amount ?? body.total_usd ?? body.amount_usd ?? body.amount ?? 0;
         if (!Number.isFinite(usdAmount) || usdAmount <= 0) {
           return json({ error: "invalid_usd_amount" }, 400);
         }
@@ -94,6 +96,7 @@ export const Route = createFileRoute("/api/public/beekeeper")({
         const customerName = body.customer_name ?? body.name ?? "Beekeeper customer";
         const customerEmail = body.customer_email ?? body.email ?? null;
         const asset = (body.asset ?? "USDT").toUpperCase();
+
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
