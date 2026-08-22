@@ -167,7 +167,14 @@ export const Route = createFileRoute("/api/public/beekeeper")({
             external_reference: reference,
             api_client_id: client.id,
             source: "beekeeper",
-            payload: (body.metadata ?? body) as never,
+            // Keep the wallet's full payload (plus any metadata) so ops can see
+            // everything sent and checkout can prefill contact details.
+            payload: {
+              ...(body as Record<string, unknown>),
+              ...((body.metadata ?? {}) as Record<string, unknown>),
+              customer_phone: body.customer_phone ?? body.phone ?? null,
+            } as never,
+
             occurred_at: now,
             status_history: [{ status: "pending", at: now, by: client.name }],
           })
