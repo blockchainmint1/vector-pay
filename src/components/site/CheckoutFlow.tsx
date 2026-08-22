@@ -46,6 +46,8 @@ export function CheckoutFlow({ reference }: { reference: string | null }) {
   const [txid, setTxid] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [returnSeconds, setReturnSeconds] = useState(6);
+
 
   const disclaimers = useMemo(
     () => (order?.direction === "cashout" ? PAYOUT_DISCLAIMERS : DEBIT_DISCLAIMERS),
