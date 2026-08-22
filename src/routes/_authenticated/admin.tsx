@@ -373,18 +373,33 @@ function AdminPage() {
                         </td>
                         <td className="px-4 py-3">
                           <span className="block text-foreground">{row.merchant_name}</span>
+                          {row.merchant_email ? (
+                            <span className="block text-xs text-muted-foreground">
+                              {row.merchant_email}
+                            </span>
+                          ) : null}
                           {row.external_reference ? (
-                            <span className="text-xs text-muted-foreground">
+                            <span className="block text-xs text-muted-foreground">
                               {row.external_reference}
                             </span>
                           ) : null}
+                          <OrderDetails row={row} />
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
                           {Number(row.asset_amount)} {row.asset}
+                          {row.chain ? (
+                            <span className="block text-xs uppercase">{row.chain}</span>
+                          ) : null}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap text-foreground">
                           {usd(Number(row.usd_amount))}
+                          {Number(row.fee_usd) > 0 ? (
+                            <span className="block text-xs text-muted-foreground">
+                              fee {usd(Number(row.fee_usd))}
+                            </span>
+                          ) : null}
                         </td>
+
                         <td className="px-4 py-3 text-xs capitalize text-muted-foreground">
                           {row.source}
                         </td>
