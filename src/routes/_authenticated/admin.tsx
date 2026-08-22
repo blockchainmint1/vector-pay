@@ -1,0 +1,435 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  createCryptoTransaction,
+  deleteCryptoTransaction,
+  getAdminAccess,
+  listCryptoTransactions,
+  updateCryptoTransactionStatus,
+} from "@/lib/admin.functions";
+
+export const Route = createFileRoute("/_authenticated/admin")({
+  head: () => ({
+    meta: [
+      { title: "Operations Console — VectorPay LLC" },
+      { name: "description", content: "Internal VectorPay ledger for account topups and cashouts." },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
+  component: AdminPage,
+});
+
+type Direction = "topup" | "cashout";
+type Status = "pending" | "completed" | "failed" | "cancelled";
+
+const statuses: Status[] = ["pending", "completed", "failed", "cancelled"];
+
+const emptyForm = {
+  direction: "topup" as Direction,
+  status: "completed" as Status,
+  merchantName: "",
+  merchantEmail: "",
+  asset: "USDT",
+  assetAmount: "",
+  usdAmount: "",
+  rate: "",
+  feeUsd: "",
+  externalReference: "",
+  notes: "",
+};
+
+const usd = (value: number) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
+
+function AdminPage() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const access = useServerFn(getAdminAccess);
+  const list = useServerFn(listCryptoTransactions);
+  const create = useServerFn(createCryptoTransaction);
+  const updateStatus = useServerFn(updateCryptoTransactionStatus);
+  const remove = useServerFn(deleteCryptoTransaction);
+
+  const [form, setForm] = useState(emptyForm);
+  const [filter, setFilter] = useState<"all" | Direction>("all");
+  const [error, setError] = useState<string | null>(null);
+
+  const accessQuery = useQuery({ queryKey: ["admin-access"], queryFn: () => access() });
+
+  const txQuery = useQuery({
+    queryKey: ["crypto-transactions", filter],
+    enabled: accessQuery.data?.isAdmin === true,
+    queryFn: () =>
+      list({ data: filter === "all" ? { limit: 100 } : { direction: filter, limit: 100 } }),
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (values: typeof emptyForm) =>
+      create({
+        data: {
+          direction: values.direction,
+          status: values.status,
+          merchantName: values.merchantName,
+          merchantEmail: values.merchantEmail,
+          asset: values.asset,
+          assetAmount: Number(values.assetAmount || 0),
+          usdAmount: Number(values.usdAmount || 0),
+          rate: values.rate ? Number(values.rate) : undefined,
+          feeUsd: Number(values.feeUsd || 0),
+          externalReference: values.externalReference,
+          notes: values.notes,
+        },
+      }),
+    onSuccess: () => {
+      setForm(emptyForm);
+      setError(null);
+      queryClient.invalidateQueries({ queryKey: ["crypto-transactions"] });
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  const statusMutation = useMutation({
+    mutationFn: (vars: { id: string; status: Status }) => updateStatus({ data: vars }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["crypto-transactions"] }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => remove({ data: { id } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["crypto-transactions"] }),
+  });
+
+  if (accessQuery.isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
+        Checking access…
+      </div>
+    );
+  }
+
+  if (!accessQuery.data?.isAdmin) {
+    return (
+      <div className="flex min-h-screen items-center justify-center px-4">
+        <div className="max-w-md rounded-lg border border-border bg-card p-8 text-center shadow-soft">
+          <h1 className="text-xl font-semibold text-foreground">Access denied</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Your account is signed in but has not been granted the administrator role.
+          </p>
+          <button
+            onClick={async () => {
+              await supabase.auth.signOut();
+              navigate({ to: "/auth" });
+            }}
+            className="mt-6 inline-flex h-10 items-center justify-center rounded-md border border-input px-4 text-sm font-medium text-foreground hover:bg-accent/10"
+          >
+            Sign out
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const rows = txQuery.data ?? [];
+  const totals = rows.reduce(
+    (acc, row) => {
+      const amount = Number(row.usd_amount);
+      if (row.status !== "completed") return acc;
+      if (row.direction === "topup") acc.topups += amount;
+      else acc.cashouts += amount;
+      acc.fees += Number(row.fee_usd);
+      return acc;
+    },
+    { topups: 0, cashouts: 0, fees: 0 },
+  );
+
+  return (
+    <section className="min-h-screen bg-background pt-28 pb-16">
+      <div className="container mx-auto px-4">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-foreground">Operations Console</h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Internal ledger for account topups and cashouts. Entries can be recorded manually or
+              received automatically from Beekeeper Wallet.
+            </p>
+          </div>
+          <button
+            onClick={async () => {
+              await supabase.auth.signOut();
+              navigate({ to: "/auth" });
+            }}
+            className="inline-flex h-10 items-center justify-center rounded-md border border-input px-4 text-sm font-medium text-foreground hover:bg-accent/10"
+          >
+            Sign out
+          </button>
+        </div>
+
+        <div className="mt-8 grid gap-4 sm:grid-cols-3">
+          <SummaryCard label="Topups (completed)" value={usd(totals.topups)} />
+          <SummaryCard label="Cashouts (completed)" value={usd(totals.cashouts)} />
+          <SummaryCard label="Fees recorded" value={usd(totals.fees)} />
+        </div>
+
+        <div className="mt-10 grid gap-8 lg:grid-cols-[400px_1fr]">
+          <form
+            className="rounded-lg border border-border bg-card p-6 shadow-soft"
+            onSubmit={(event) => {
+              event.preventDefault();
+              createMutation.mutate(form);
+            }}
+          >
+            <h2 className="text-lg font-semibold text-foreground">Record entry</h2>
+            <div className="mt-5 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Type">
+                  <select
+                    value={form.direction}
+                    onChange={(e) => setForm({ ...form, direction: e.target.value as Direction })}
+                    className={inputClass}
+                  >
+                    <option value="topup">Topup</option>
+                    <option value="cashout">Cashout</option>
+                  </select>
+                </Field>
+                <Field label="Status">
+                  <select
+                    value={form.status}
+                    onChange={(e) => setForm({ ...form, status: e.target.value as Status })}
+                    className={inputClass}
+                  >
+                    {statuses.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+              <Field label="Merchant name">
+                <input
+                  required
+                  value={form.merchantName}
+                  onChange={(e) => setForm({ ...form, merchantName: e.target.value })}
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="Merchant email (optional)">
+                <input
+                  type="email"
+                  value={form.merchantEmail}
+                  onChange={(e) => setForm({ ...form, merchantEmail: e.target.value })}
+                  className={inputClass}
+                />
+              </Field>
+              <div className="grid grid-cols-3 gap-3">
+                <Field label="Asset">
+                  <input
+                    value={form.asset}
+                    onChange={(e) => setForm({ ...form, asset: e.target.value })}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Asset amount">
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    value={form.assetAmount}
+                    onChange={(e) => setForm({ ...form, assetAmount: e.target.value })}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Rate">
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    value={form.rate}
+                    onChange={(e) => setForm({ ...form, rate: e.target.value })}
+                    className={inputClass}
+                  />
+                </Field>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="USD amount">
+                  <input
+                    required
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={form.usdAmount}
+                    onChange={(e) => setForm({ ...form, usdAmount: e.target.value })}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Fee (USD)">
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={form.feeUsd}
+                    onChange={(e) => setForm({ ...form, feeUsd: e.target.value })}
+                    className={inputClass}
+                  />
+                </Field>
+              </div>
+              <Field label="Reference / order ID">
+                <input
+                  value={form.externalReference}
+                  onChange={(e) => setForm({ ...form, externalReference: e.target.value })}
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="Notes">
+                <textarea
+                  rows={3}
+                  value={form.notes}
+                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                  className={inputClass}
+                />
+              </Field>
+              {error ? <p className="text-sm text-destructive">{error}</p> : null}
+              <button
+                type="submit"
+                disabled={createMutation.isPending}
+                className="bg-gradient-primary inline-flex h-11 w-full items-center justify-center rounded-md text-sm font-semibold text-background shadow-soft transition-opacity hover:opacity-90 disabled:opacity-60"
+              >
+                {createMutation.isPending ? "Saving…" : "Save entry"}
+              </button>
+            </div>
+          </form>
+
+          <div className="rounded-lg border border-border bg-card shadow-soft">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-6">
+              <h2 className="text-lg font-semibold text-foreground">Ledger</h2>
+              <div className="flex gap-2">
+                {(["all", "topup", "cashout"] as const).map((option) => (
+                  <button
+                    key={option}
+                    onClick={() => setFilter(option)}
+                    className={`rounded-md px-3 py-1.5 text-xs font-medium capitalize ${
+                      filter === option
+                        ? "bg-primary text-background"
+                        : "border border-input text-muted-foreground hover:bg-accent/10"
+                    }`}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
+                  <tr>
+                    <th className="px-4 py-3">Date</th>
+                    <th className="px-4 py-3">Type</th>
+                    <th className="px-4 py-3">Merchant</th>
+                    <th className="px-4 py-3">Asset</th>
+                    <th className="px-4 py-3">USD</th>
+                    <th className="px-4 py-3">Source</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {txQuery.isLoading ? (
+                    <tr>
+                      <td colSpan={8} className="px-4 py-8 text-center text-muted-foreground">
+                        Loading…
+                      </td>
+                    </tr>
+                  ) : rows.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="px-4 py-8 text-center text-muted-foreground">
+                        No entries recorded yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    rows.map((row) => (
+                      <tr key={row.id} className="border-t border-border align-top">
+                        <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
+                          {new Date(row.occurred_at).toLocaleDateString()}
+                        </td>
+                        <td className="px-4 py-3 font-medium capitalize text-foreground">
+                          {row.direction}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="block text-foreground">{row.merchant_name}</span>
+                          {row.external_reference ? (
+                            <span className="text-xs text-muted-foreground">
+                              {row.external_reference}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
+                          {Number(row.asset_amount)} {row.asset}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap text-foreground">
+                          {usd(Number(row.usd_amount))}
+                        </td>
+                        <td className="px-4 py-3 text-xs capitalize text-muted-foreground">
+                          {row.source}
+                        </td>
+                        <td className="px-4 py-3">
+                          <select
+                            value={row.status}
+                            onChange={(e) =>
+                              statusMutation.mutate({
+                                id: row.id,
+                                status: e.target.value as Status,
+                              })
+                            }
+                            className="rounded-md border border-input bg-background px-2 py-1 text-xs text-foreground"
+                          >
+                            {statuses.map((s) => (
+                              <option key={s} value={s}>
+                                {s}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            onClick={() => deleteMutation.mutate(row.id)}
+                            className="text-xs font-medium text-destructive hover:underline"
+                          >
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const inputClass =
+  "w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-accent focus:ring-2 focus:ring-ring/40";
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-xs font-medium text-muted-foreground">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function SummaryCard({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg border border-border bg-card p-5 shadow-soft">
+      <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="mt-2 text-2xl font-bold text-foreground">{value}</p>
+    </div>
+  );
+}
