@@ -103,7 +103,9 @@ function toOrder(row: Row): CheckoutOrder {
     assetAmount: row['asset_amount'] === null ? null : num(row['asset_amount']),
     usdAmount: usd,
     feeUsd: fee,
-    totalUsd: row['direction'] === "cashout" ? Math.max(0, usd - fee) : usd + fee,
+    // Fees are taken out of the order amount, not added on top: the customer's
+    // bank debit equals the USD amount they placed, and they receive net asset.
+    totalUsd: row['direction'] === "cashout" ? Math.max(0, usd - fee) : usd,
     accountRef: str(row['account_ref']),
     customerName: str(row['merchant_name']),
     destinationAddress: str(row['destination_address']),
