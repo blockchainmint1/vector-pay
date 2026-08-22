@@ -124,7 +124,7 @@ function toOrder(row: Row): CheckoutOrder {
 }
 
 const SELECT =
-  "id, direction, status, merchant_name, asset, chain, asset_amount, usd_amount, fee_usd, external_reference, account_ref, destination_address, deposit_address, onchain_txid, bank_summary, gate_checks, created_at, sealed_bank, status_history";
+  "id, direction, status, merchant_name, merchant_email, payload, asset, chain, asset_amount, usd_amount, fee_usd, external_reference, account_ref, destination_address, deposit_address, onchain_txid, bank_summary, gate_checks, created_at, sealed_bank, status_history";
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -177,7 +177,10 @@ async function appendStatus(
 
 export async function startBankLink(reference: string, redirectUri?: string) {
   const order = await getOrder(reference);
-  const r = await createLinkToken(`vp_${order.id}`, redirectUri);
+  const r = await createLinkToken(`vp_${order.id}`, redirectUri, {
+    phone: order.customerPhone,
+    email: order.customerEmail,
+  });
   return { linkToken: r.link_token, expiration: r.expiration };
 }
 
