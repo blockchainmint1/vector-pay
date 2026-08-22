@@ -112,6 +112,16 @@ function AdminPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["crypto-transactions"] }),
   });
 
+  const fulfillMutation = useMutation({
+    mutationFn: (vars: { id: string; txid: string; status?: Status }) => fulfill({ data: vars }),
+    onSuccess: () => {
+      setError(null);
+      queryClient.invalidateQueries({ queryKey: ["crypto-transactions"] });
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
+
   const deleteMutation = useMutation({
     mutationFn: (id: string) => remove({ data: { id } }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["crypto-transactions"] }),
