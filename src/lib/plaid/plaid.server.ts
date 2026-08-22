@@ -124,8 +124,10 @@ export async function createLinkToken(clientUserId: string, redirectUri?: string
   };
   const optional = env("PLAID_OPTIONAL_PRODUCTS")
     .split(",")
-    .map((p) => p.trim())
-    .filter(Boolean);
+    .map((p) => p.trim().toLowerCase())
+    // identity is fetched separately and degrades on its own; requesting it in
+    // Link fails outright when the account isn't entitled to it.
+    .filter((p) => p && p !== "identity");
   try {
     return await plaid<{ link_token: string; expiration: string }>("/link/token/create", {
       ...base,
