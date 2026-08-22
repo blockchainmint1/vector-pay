@@ -501,7 +501,7 @@ function OrderDetails({
 }: {
   row: Record<string, unknown>;
   busy: boolean;
-  onFulfill: (txid: string, status?: Status) => void;
+  onFulfill: (txid: string, status?: Status | undefined) => void;
 }) {
   const [txid, setTxid] = useState("");
   const payload = (row['payload'] ?? null) as Record<string, unknown> | null;
