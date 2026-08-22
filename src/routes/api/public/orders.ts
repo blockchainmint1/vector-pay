@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import {
   authenticatePartner,
+  authenticateSignedPartner,
   effectiveFee,
   resolveFeeTier,
   serializeOrder,
@@ -36,12 +37,15 @@ export const Route = createFileRoute("/api/public/orders")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const client = await authenticatePartner(request);
+        const rawBody = await request.text();
+        const client =
+          (await authenticatePartner(request)) ??
+          (await authenticateSignedPartner(request, rawBody));
         if (!client) return json({ error: "unauthorized" }, 401);
 
         let raw: unknown;
         try {
-          raw = await request.json();
+          raw = JSON.parse(rawBody);
         } catch {
           return json({ error: "invalid_json" }, 400);
         }
