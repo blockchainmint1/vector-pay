@@ -160,20 +160,19 @@ export const fulfillCryptoTransaction = createServerFn({ method: "POST" })
     const at = new Date().toISOString();
     const nextStatus = data.status ?? current.status;
 
-    const patch: Record<string, unknown> = {
-      onchain_txid: data.txid,
-      status: nextStatus,
-      status_history: [
-        ...history,
-        { status: nextStatus, at, by: "console", note: `On-chain send recorded: ${data.txid}` },
-      ],
-    };
-    if (data.notes) patch['notes'] = data.notes;
-
     const { error } = await context.supabase
       .from("crypto_transactions")
-      .update(patch)
+      .update({
+        onchain_txid: data.txid,
+        status: nextStatus,
+        status_history: [
+          ...history,
+          { status: nextStatus, at, by: "console", note: `On-chain send recorded: ${data.txid}` },
+        ],
+        ...(data.notes ? { notes: data.notes } : {}),
+      })
       .eq("id", data.id);
+
     if (error) throw new Error(error.message);
 
     if (current.api_client_id) {
