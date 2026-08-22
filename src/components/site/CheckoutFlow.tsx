@@ -323,8 +323,24 @@ export function CheckoutFlow({ reference }: { reference: string | null }) {
           <p className="mt-4 text-sm text-muted-foreground">
             Reference <span className="font-medium text-foreground">{order.reference}</span>
           </p>
+          {order.returnUrl ? (
+            <>
+              <a
+                href={order.returnUrl}
+                className="bg-gradient-primary mt-6 inline-flex h-11 w-full items-center justify-center rounded-md text-sm font-semibold text-background"
+              >
+                Return to your wallet
+              </a>
+              <p className="mt-3 text-xs text-muted-foreground">
+                {returnSeconds > 0
+                  ? `Taking you back to your order confirmation in ${returnSeconds}s…`
+                  : "Taking you back to your order confirmation…"}
+              </p>
+            </>
+          ) : null}
         </Card>
       ) : null}
+
 
       {checks.length ? (
         <Card>
