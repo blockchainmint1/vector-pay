@@ -178,6 +178,8 @@ export const Route = createFileRoute("/api/public/beekeeper")({
               ...(body as Record<string, unknown>),
               ...((body.metadata ?? {}) as Record<string, unknown>),
               customer_phone: body.customer_phone ?? body.phone ?? null,
+              return_url: body.return_url ?? body.redirect_url ?? null,
+
             } as never,
 
             occurred_at: now,
