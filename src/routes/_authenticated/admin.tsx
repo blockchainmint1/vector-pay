@@ -7,10 +7,12 @@ import { AdminIntegrations } from "@/components/site/AdminIntegrations";
 import {
   createCryptoTransaction,
   deleteCryptoTransaction,
+  fulfillCryptoTransaction,
   getAdminAccess,
   listCryptoTransactions,
   updateCryptoTransactionStatus,
 } from "@/lib/admin.functions";
+
 
 
 export const Route = createFileRoute("/_authenticated/admin")({
