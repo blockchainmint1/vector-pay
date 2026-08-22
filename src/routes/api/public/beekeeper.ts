@@ -124,13 +124,15 @@ export const Route = createFileRoute("/api/public/beekeeper")({
         }
 
         const { feeBps, discountBps } = await resolveFeeTier(accountRef);
+        // The wallet quotes the fee on top of the asset value: a $100 order of
+        // asset debits $101. So usd_amount is the gross, fee-inclusive total —
+        // when the wallet omits the fee we back it out of that total rather
+        // than charging a second fee on top.
         const feeUsd =
           body.fee_usd !== undefined && Number.isFinite(body.fee_usd)
             ? (body.fee_usd as number)
-            : effectiveFee(usdAmount, feeBps, discountBps);
+            : feeFromGross(usdAmount, feeBps, discountBps);
 
-        // Wallets often send only the USD amount. Derive the asset quantity from
-        // the net-of-fee USD at the quoted rate (1:1 for USD-pegged assets).
         const rate = Number.isFinite(body.rate ?? NaN) && (body.rate as number) > 0
           ? (body.rate as number)
           : 1;
@@ -138,6 +140,7 @@ export const Route = createFileRoute("/api/public/beekeeper")({
         const assetAmount = Number.isFinite(body.asset_amount ?? NaN)
           ? (body.asset_amount as number)
           : Math.round((netUsd / rate) * 1e8) / 1e8;
+
         const now = new Date().toISOString();
 
         const { data: row, error } = await supabaseAdmin
