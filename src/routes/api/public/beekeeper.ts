@@ -29,12 +29,17 @@ const handoffSchema = z
     customer_email: z.string().optional(),
     email: z.string().optional(),
     asset: z.string().optional(),
+    chain: z.string().optional(),
+    network: z.string().optional(),
+    destination_address: z.string().optional(),
+    address: z.string().optional(),
     asset_amount: num.optional(),
     amount: num.optional(),
     usd_amount: num.optional(),
     amount_usd: num.optional(),
     rate: num.optional(),
     fee_usd: num.optional(),
+
     metadata: z.record(z.string(), z.unknown()).optional(),
   })
   .passthrough();
