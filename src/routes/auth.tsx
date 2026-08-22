@@ -1,9 +1,10 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 const title = "Staff Sign In — VectorPay LLC";
 const description = "Authorized VectorPay staff sign in to the internal operations console.";
+
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
