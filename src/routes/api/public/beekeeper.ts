@@ -37,12 +37,16 @@ const handoffSchema = z
     amount: num.optional(),
     usd_amount: num.optional(),
     amount_usd: num.optional(),
+    total_usd: num.optional(),
     rate: num.optional(),
     fee_usd: num.optional(),
+    customer_phone: z.string().optional(),
+    phone: z.string().optional(),
 
     metadata: z.record(z.string(), z.unknown()).optional(),
   })
   .passthrough();
+
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
