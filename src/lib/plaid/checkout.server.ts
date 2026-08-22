@@ -131,7 +131,13 @@ function toOrder(row: Row): CheckoutOrder {
       ((row['payload'] ?? {}) as Record<string, unknown>)['customer_phone'] ??
         ((row['payload'] ?? {}) as Record<string, unknown>)['phone'],
     ),
+    returnUrl: safeReturnUrl(
+      ((row['payload'] ?? {}) as Record<string, unknown>)['return_url'] ??
+        ((row['payload'] ?? {}) as Record<string, unknown>)['returnUrl'] ??
+        ((row['payload'] ?? {}) as Record<string, unknown>)['redirect_url'],
+    ),
     destinationAddress: str(row['destination_address']),
+
 
     depositAddress: str(row['deposit_address']),
     bank,
