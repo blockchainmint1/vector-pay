@@ -22,6 +22,7 @@ import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as SanctionsRouteImport } from './routes/sanctions'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as ApiPublicBeekeeperRouteImport } from './routes/api/public/beekeeper'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -88,6 +89,11 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicBeekeeperRoute = ApiPublicBeekeeperRouteImport.update({
+  id: '/api/public/beekeeper',
+  path: '/api/public/beekeeper',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/sanctions': typeof SanctionsRoute
   '/services': typeof ServicesRoute
   '/terms': typeof TermsRoute
+  '/api/public/beekeeper': typeof ApiPublicBeekeeperRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -118,6 +125,7 @@ export interface FileRoutesByTo {
   '/sanctions': typeof SanctionsRoute
   '/services': typeof ServicesRoute
   '/terms': typeof TermsRoute
+  '/api/public/beekeeper': typeof ApiPublicBeekeeperRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -134,6 +142,7 @@ export interface FileRoutesById {
   '/sanctions': typeof SanctionsRoute
   '/services': typeof ServicesRoute
   '/terms': typeof TermsRoute
+  '/api/public/beekeeper': typeof ApiPublicBeekeeperRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -151,6 +160,7 @@ export interface FileRouteTypes {
     | '/sanctions'
     | '/services'
     | '/terms'
+    | '/api/public/beekeeper'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/sanctions'
     | '/services'
     | '/terms'
+    | '/api/public/beekeeper'
   id:
     | '__root__'
     | '/'
@@ -181,6 +192,7 @@ export interface FileRouteTypes {
     | '/sanctions'
     | '/services'
     | '/terms'
+    | '/api/public/beekeeper'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -197,6 +209,7 @@ export interface RootRouteChildren {
   SanctionsRoute: typeof SanctionsRoute
   ServicesRoute: typeof ServicesRoute
   TermsRoute: typeof TermsRoute
+  ApiPublicBeekeeperRoute: typeof ApiPublicBeekeeperRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -292,6 +305,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/beekeeper': {
+      id: '/api/public/beekeeper'
+      path: '/api/public/beekeeper'
+      fullPath: '/api/public/beekeeper'
+      preLoaderRoute: typeof ApiPublicBeekeeperRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -309,6 +329,7 @@ const rootRouteChildren: RootRouteChildren = {
   SanctionsRoute: SanctionsRoute,
   ServicesRoute: ServicesRoute,
   TermsRoute: TermsRoute,
+  ApiPublicBeekeeperRoute: ApiPublicBeekeeperRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
