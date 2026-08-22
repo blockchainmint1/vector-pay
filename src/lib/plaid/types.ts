@@ -38,6 +38,9 @@ export interface CheckoutOrder {
   totalUsd: number;
   accountRef: string | null;
   customerName: string | null;
+  customerEmail: string | null;
+  customerPhone: string | null;
+
   destinationAddress: string | null;
   depositAddress: string | null;
   bank: {
