@@ -24,9 +24,18 @@ export function plaidEnvName(): string {
   return HOSTS[e] ? e : "production";
 }
 
+/** Plaid secrets differ per environment; support both split and single naming. */
+function plaidSecret(): string {
+  const envName = plaidEnvName();
+  return (
+    env(envName === "sandbox" ? "PLAID_SANDBOX_SECRET" : "PLAID_PRODUCTION_SECRET") ||
+    env("PLAID_SECRET")
+  );
+}
+
 function creds(): { clientId: string; secret: string } {
   const clientId = env("PLAID_CLIENT_ID");
-  const secret = env("PLAID_SECRET");
+  const secret = plaidSecret();
   if (!clientId || !secret) {
     throw new Error("Bank verification isn't configured yet. Please try again later.");
   }
@@ -34,8 +43,9 @@ function creds(): { clientId: string; secret: string } {
 }
 
 export function plaidConfigured(): boolean {
-  return Boolean(env("PLAID_CLIENT_ID") && env("PLAID_SECRET"));
+  return Boolean(env("PLAID_CLIENT_ID") && plaidSecret());
 }
+
 
 export function sealConfigured(): boolean {
   return Boolean(env("TOPUP_RECORD_SECRET"));
