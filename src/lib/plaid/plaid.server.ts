@@ -119,7 +119,8 @@ export async function createLinkToken(clientUserId: string, redirectUri?: string
     country_codes: ["US"],
     user: { client_user_id: clientUserId },
     products: ["auth"],
-    ...(redirectUri ? { redirect_uri: redirectUri } : {}),
+    // Plaid rejects non-HTTPS redirect URIs; local dev simply omits it.
+    ...(redirectUri && redirectUri.startsWith("https://") ? { redirect_uri: redirectUri } : {}),
   };
   const optional = env("PLAID_OPTIONAL_PRODUCTS")
     .split(",")
