@@ -89,9 +89,6 @@ export const Route = createFileRoute("/api/public/beekeeper")({
         const customerName = body.customer_name ?? body.name ?? "Beekeeper customer";
         const customerEmail = body.customer_email ?? body.email ?? null;
         const asset = (body.asset ?? "USDT").toUpperCase();
-        const assetAmount = Number.isFinite(body.asset_amount ?? NaN)
-          ? (body.asset_amount as number)
-          : 0;
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
