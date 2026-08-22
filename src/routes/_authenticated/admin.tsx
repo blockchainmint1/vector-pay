@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { AdminIntegrations } from "@/components/site/AdminIntegrations";
 import {
   createCryptoTransaction,
   deleteCryptoTransaction,
@@ -10,6 +11,7 @@ import {
   listCryptoTransactions,
   updateCryptoTransactionStatus,
 } from "@/lib/admin.functions";
+
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -152,7 +154,7 @@ function AdminPage() {
             <h1 className="text-3xl font-bold text-foreground">Operations Console</h1>
             <p className="mt-2 text-sm text-muted-foreground">
               Internal ledger for account topups and cashouts. Entries can be recorded manually or
-              received automatically from Beekeeper Wallet.
+              received automatically through the partner order API.
             </p>
           </div>
           <button
@@ -408,8 +410,11 @@ function AdminPage() {
             </div>
           </div>
         </div>
+
+        <AdminIntegrations />
       </div>
     </section>
+
   );
 }
 

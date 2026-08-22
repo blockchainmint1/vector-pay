@@ -91,13 +91,49 @@ export const updateCryptoTransactionStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => updateSchema.parse(data))
   .handler(async ({ data, context }) => {
+    const { data: current, error: readError } = await context.supabase
+      .from("crypto_transactions")
+      .select("id, status, status_history, api_client_id, external_reference, account_ref")
+      .eq("id", data.id)
+      .single();
+    if (readError) throw new Error(readError.message);
+
+    const history = Array.isArray(current.status_history) ? current.status_history : [];
+    const at = new Date().toISOString();
+
     const { error } = await context.supabase
       .from("crypto_transactions")
-      .update({ status: data.status })
+      .update({
+        status: data.status,
+        status_history: [...history, { status: data.status, at, by: "console" }],
+      })
       .eq("id", data.id);
     if (error) throw new Error(error.message);
+
+    if (current.api_client_id && current.status !== data.status) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { notifyPartner } = await import("@/lib/partner-api.server");
+      const { data: client } = await supabaseAdmin
+        .from("api_clients")
+        .select("callback_url, callback_secret, active")
+        .eq("id", current.api_client_id)
+        .maybeSingle();
+      if (client?.active) {
+        await notifyPartner(client, {
+          event: "order.status_changed",
+          order_id: current.id,
+          reference: current.external_reference,
+          account_ref: current.account_ref,
+          status: data.status,
+          previous_status: current.status,
+          occurred_at: at,
+        });
+      }
+    }
+
     return { ok: true as const };
   });
+
 
 export const deleteCryptoTransaction = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
