@@ -68,6 +68,8 @@ function AdminPage() {
   const create = useServerFn(createCryptoTransaction);
   const updateStatus = useServerFn(updateCryptoTransactionStatus);
   const remove = useServerFn(deleteCryptoTransaction);
+  const fulfill = useServerFn(fulfillCryptoTransaction);
+
 
   const [form, setForm] = useState(emptyForm);
   const [filter, setFilter] = useState<"all" | Direction>("all");
