@@ -165,12 +165,26 @@ export function CheckoutFlow({ reference }: { reference: string | null }) {
               value={`${order.assetAmount ?? ""} ${order.asset}${order.chain ? ` (${order.chain.toUpperCase()})` : ""}`.trim()}
             />
           ) : null}
-          {order ? <Row label="Amount" value={usd(order.usdAmount)} /> : null}
+          {order ? (
+            <Row
+              label={isSell ? "Sale value" : "Asset value"}
+              value={usd(isSell ? order.usdAmount : Math.max(0, order.usdAmount - order.feeUsd))}
+            />
+          ) : null}
           {order ? <Row label="Fee" value={usd(order.feeUsd)} /> : null}
           {order ? (
             <Row label={isSell ? "You receive" : "Total debit"} value={usd(order.totalUsd)} />
           ) : null}
+          {order?.customerName ? (
+            <Row
+              label="Customer"
+              value={[order.customerName, order.customerEmail, order.customerPhone]
+                .filter(Boolean)
+                .join(" · ")}
+            />
+          ) : null}
           {order ? <Row label="Status" value={statusLabel(order.status)} /> : null}
+
         </dl>
       </Card>
 
