@@ -88,6 +88,25 @@ export function CheckoutFlow({ reference }: { reference: string | null }) {
     void refresh();
   }, [refresh]);
 
+  // Once the order is authorized, hand the customer back to the wallet's own
+  // confirmation page. The countdown leaves time to read the receipt first.
+  const returnUrl = phase === "done" ? (order?.returnUrl ?? null) : null;
+  useEffect(() => {
+    if (!returnUrl) return;
+    setReturnSeconds(6);
+    const tick = window.setInterval(() => {
+      setReturnSeconds((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    const jump = window.setTimeout(() => {
+      window.location.assign(returnUrl);
+    }, 6000);
+    return () => {
+      window.clearInterval(tick);
+      window.clearTimeout(jump);
+    };
+  }, [returnUrl]);
+
+
   async function connectBank() {
     if (!reference) return;
     setBusy(true);
