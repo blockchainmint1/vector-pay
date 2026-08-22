@@ -489,38 +489,180 @@ const HIDDEN_PAYLOAD_KEYS = new Set([
   "metadata",
 ]);
 
-/** Everything else the wallet sent with the order, for ops visibility. */
-function OrderDetails({ row }: { row: Record<string, unknown> }) {
+type GateCheck = { id?: string; label?: string; status?: string; detail?: string };
+
+/** Bank/ACH verification data, wallet payload, and the on-chain fulfillment step. */
+function OrderDetails({
+  row,
+  busy,
+  onFulfill,
+}: {
+  row: Record<string, unknown>;
+  busy: boolean;
+  onFulfill: (txid: string, status?: Status) => void;
+}) {
+  const [txid, setTxid] = useState("");
   const payload = (row['payload'] ?? null) as Record<string, unknown> | null;
+  const bank = (row['bank_summary'] ?? null) as {
+    institution?: string;
+    mask?: string;
+    subtype?: string;
+    routingLast4?: string;
+    holderNames?: string[];
+  } | null;
+  const checks = Array.isArray(row['gate_checks']) ? (row['gate_checks'] as GateCheck[]) : [];
+  const history = Array.isArray(row['status_history'])
+    ? (row['status_history'] as { status?: string; at?: string; note?: string }[])
+    : [];
+  const direction = String(row['direction'] ?? "topup");
+  const existingTxid = row['onchain_txid'] ? String(row['onchain_txid']) : "";
+
   const entries: [string, string][] = [];
-  if (row['destination_address']) {
-    entries.push(["destination", String(row['destination_address'])]);
-  }
-  if (row['onchain_txid']) entries.push(["txid", String(row['onchain_txid'])]);
-  if (row['risk_decision']) entries.push(["risk", String(row['risk_decision'])]);
+  if (row['destination_address']) entries.push(["destination", String(row['destination_address'])]);
+  if (row['deposit_address']) entries.push(["deposit address", String(row['deposit_address'])]);
+  if (row['risk_decision']) entries.push(["plaid signal risk", String(row['risk_decision'])]);
+  if (row['bank_verified_at'])
+    entries.push(["bank verified", new Date(String(row['bank_verified_at'])).toLocaleString()]);
+  if (row['authorized_at'])
+    entries.push(["ach authorized", new Date(String(row['authorized_at'])).toLocaleString()]);
   if (payload) {
     for (const [k, v] of Object.entries(payload)) {
       if (HIDDEN_PAYLOAD_KEYS.has(k) || v === null || v === undefined || v === "") continue;
       entries.push([k, typeof v === "object" ? JSON.stringify(v) : String(v)]);
     }
   }
-  if (entries.length === 0) return null;
+
   return (
     <details className="mt-1 text-xs">
       <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
-        Details
+        Bank / ACH &amp; fulfillment
       </summary>
-      <dl className="mt-1.5 space-y-1">
-        {entries.map(([k, v]) => (
-          <div key={k} className="flex gap-2">
-            <dt className="shrink-0 text-muted-foreground">{k.replace(/_/g, " ")}</dt>
-            <dd className="break-all text-foreground">{v}</dd>
+
+      <div className="mt-2 space-y-3">
+        <section>
+          <p className="font-medium text-foreground">Bank account (via Plaid)</p>
+          {bank ? (
+            <dl className="mt-1 space-y-1">
+              <Row k="institution" v={bank.institution ?? "—"} />
+              <Row k="account" v={`${bank.subtype ?? "account"} ••${bank.mask ?? "????"}`} />
+              <Row k="routing" v={bank.routingLast4 ? `••${bank.routingLast4}` : "—"} />
+              <Row k="holder" v={(bank.holderNames ?? []).join(", ") || "—"} />
+            </dl>
+          ) : (
+            <p className="mt-1 text-muted-foreground">
+              Customer has not completed bank verification yet.
+            </p>
+          )}
+          <p className="mt-1 text-muted-foreground">
+            Full account and routing numbers are encrypted at rest and never shown in the console.
+          </p>
+        </section>
+
+        {checks.length > 0 ? (
+          <section>
+            <p className="font-medium text-foreground">Verification gate</p>
+            <ul className="mt-1 space-y-1">
+              {checks.map((c, i) => (
+                <li key={c.id ?? i} className="flex gap-2">
+                  <span
+                    className={
+                      c.status === "pass"
+                        ? "text-accent"
+                        : c.status === "warn"
+                          ? "text-gold"
+                          : "text-destructive"
+                    }
+                  >
+                    {c.status === "pass" ? "✓" : c.status === "warn" ? "!" : "✕"}
+                  </span>
+                  <span className="text-foreground">
+                    {c.label}
+                    {c.detail ? (
+                      <span className="block text-muted-foreground">{c.detail}</span>
+                    ) : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {entries.length > 0 ? (
+          <section>
+            <p className="font-medium text-foreground">Order data</p>
+            <dl className="mt-1 space-y-1">
+              {entries.map(([k, v]) => (
+                <Row key={k} k={k.replace(/_/g, " ")} v={v} />
+              ))}
+            </dl>
+          </section>
+        ) : null}
+
+        <section>
+          <p className="font-medium text-foreground">
+            {direction === "topup" ? "Send crypto to customer" : "Payout"}
+          </p>
+          {existingTxid ? (
+            <p className="mt-1 break-all text-muted-foreground">
+              Recorded txid: <span className="text-foreground">{existingTxid}</span>
+            </p>
+          ) : null}
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            <input
+              value={txid}
+              onChange={(e) => setTxid(e.target.value)}
+              placeholder={direction === "topup" ? "On-chain txid of the send" : "Payout reference"}
+              className="min-w-[220px] flex-1 rounded-md border border-input bg-background px-2 py-1.5 text-xs text-foreground outline-none focus:border-accent"
+            />
+            <button
+              type="button"
+              disabled={busy || txid.trim().length < 4}
+              onClick={() => onFulfill(txid.trim(), direction === "topup" ? "completed" : "paid")}
+              className="bg-gradient-primary inline-flex h-8 items-center rounded-md px-3 text-xs font-semibold text-background disabled:opacity-50"
+            >
+              {busy ? "Saving…" : direction === "topup" ? "Mark sent & complete" : "Mark paid"}
+            </button>
+            <button
+              type="button"
+              disabled={busy || txid.trim().length < 4}
+              onClick={() => onFulfill(txid.trim())}
+              className="inline-flex h-8 items-center rounded-md border border-input px-3 text-xs font-medium text-foreground disabled:opacity-50"
+            >
+              Record txid only
+            </button>
           </div>
-        ))}
-      </dl>
+          <p className="mt-1 text-muted-foreground">
+            Recording the send notifies the originating wallet via its status callback.
+          </p>
+        </section>
+
+        {history.length > 0 ? (
+          <section>
+            <p className="font-medium text-foreground">Timeline</p>
+            <ul className="mt-1 space-y-0.5 text-muted-foreground">
+              {history.map((h, i) => (
+                <li key={i}>
+                  {h.at ? new Date(h.at).toLocaleString() : "—"} — {h.status}
+                  {h.note ? ` · ${h.note}` : ""}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+      </div>
     </details>
   );
 }
+
+function Row({ k, v }: { k: string; v: string }) {
+  return (
+    <div className="flex gap-2">
+      <dt className="shrink-0 text-muted-foreground">{k}</dt>
+      <dd className="break-all text-foreground">{v}</dd>
+    </div>
+  );
+}
+
 
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
