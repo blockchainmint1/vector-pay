@@ -25,9 +25,21 @@ export const Route = createFileRoute("/_authenticated/admin")({
 });
 
 type Direction = "topup" | "cashout";
-type Status = "pending" | "completed" | "failed" | "cancelled";
+type Status =
+  | "pending"
+  | "verifying"
+  | "debit_submitted"
+  | "settled"
+  | "returned"
+  | "awaiting_deposit"
+  | "confirming"
+  | "paying"
+  | "paid"
+  | "completed"
+  | "failed"
+  | "cancelled";
 
-const statuses: Status[] = ["pending", "completed", "failed", "cancelled"];
+const statuses: Status[] = ["pending", "verifying", "debit_submitted", "settled", "returned", "awaiting_deposit", "confirming", "paying", "paid", "completed", "failed", "cancelled"];
 
 const emptyForm = {
   direction: "topup" as Direction,
