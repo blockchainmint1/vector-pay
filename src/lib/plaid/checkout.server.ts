@@ -88,6 +88,24 @@ function str(v: unknown): string | null {
   return typeof v === "string" && v.trim() ? v : null;
 }
 
+/**
+ * Return URLs come from HMAC-signed partner orders, but we still only hand the
+ * browser an http(s) absolute URL so a malformed value can't become a
+ * javascript:/data: link on the confirmation step.
+ */
+function safeReturnUrl(v: unknown): string | null {
+  const raw = str(v);
+  if (!raw) return null;
+  try {
+    const u = new URL(raw.trim());
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+
+
 function toOrder(row: Row): CheckoutOrder {
   const usd = num(row['usd_amount']);
   const fee = num(row['fee_usd']);
