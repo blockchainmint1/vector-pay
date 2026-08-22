@@ -14,6 +14,80 @@ export type Database = {
   }
   public: {
     Tables: {
+      ach_access_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          detail: Json
+          id: string
+          reference: string | null
+          transaction_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          detail?: Json
+          id?: string
+          reference?: string | null
+          transaction_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          detail?: Json
+          id?: string
+          reference?: string | null
+          transaction_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ach_access_log_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "crypto_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ach_batches: {
+        Row: {
+          batch_number: number
+          created_at: string
+          created_by: string | null
+          effective_date: string
+          entry_count: number
+          file_name: string
+          id: string
+          total_cents: number
+          transaction_ids: string[]
+        }
+        Insert: {
+          batch_number: number
+          created_at?: string
+          created_by?: string | null
+          effective_date: string
+          entry_count?: number
+          file_name: string
+          id?: string
+          total_cents?: number
+          transaction_ids?: string[]
+        }
+        Update: {
+          batch_number?: number
+          created_at?: string
+          created_by?: string | null
+          effective_date?: string
+          entry_count?: number
+          file_name?: string
+          id?: string
+          total_cents?: number
+          transaction_ids?: string[]
+        }
+        Relationships: []
+      }
       api_clients: {
         Row: {
           active: boolean
@@ -90,6 +164,8 @@ export type Database = {
         Row: {
           accepted_disclaimers: Json | null
           account_ref: string | null
+          ach_batch_id: string | null
+          ach_exported_at: string | null
           api_client_id: string | null
           asset: string
           asset_amount: number
@@ -126,6 +202,8 @@ export type Database = {
         Insert: {
           accepted_disclaimers?: Json | null
           account_ref?: string | null
+          ach_batch_id?: string | null
+          ach_exported_at?: string | null
           api_client_id?: string | null
           asset?: string
           asset_amount?: number
@@ -162,6 +240,8 @@ export type Database = {
         Update: {
           accepted_disclaimers?: Json | null
           account_ref?: string | null
+          ach_batch_id?: string | null
+          ach_exported_at?: string | null
           api_client_id?: string | null
           asset?: string
           asset_amount?: number
@@ -196,6 +276,13 @@ export type Database = {
           usd_amount?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "crypto_transactions_ach_batch_id_fkey"
+            columns: ["ach_batch_id"]
+            isOneToOne: false
+            referencedRelation: "ach_batches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "crypto_transactions_api_client_id_fkey"
             columns: ["api_client_id"]
