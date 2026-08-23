@@ -27,6 +27,7 @@ import { Route as ServicesRouteImport } from './routes/services'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as ApiPublicBeekeeperRouteImport } from './routes/api/public/beekeeper'
+import { Route as ApiPublicCryptopopRouteImport } from './routes/api/public/cryptopop'
 import { Route as ApiPublicOrdersRouteImport } from './routes/api/public/orders'
 import { Route as ApiPublicOrdersIdRouteImport } from './routes/api/public/orders.$id'
 
@@ -119,6 +120,11 @@ const ApiPublicBeekeeperRoute = ApiPublicBeekeeperRouteImport.update({
   path: '/api/public/beekeeper',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCryptopopRoute = ApiPublicCryptopopRouteImport.update({
+  id: '/api/public/cryptopop',
+  path: '/api/public/cryptopop',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicOrdersRoute = ApiPublicOrdersRouteImport.update({
   id: '/api/public/orders',
   path: '/api/public/orders',
@@ -148,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/api/public/beekeeper': typeof ApiPublicBeekeeperRoute
+  '/api/public/cryptopop': typeof ApiPublicCryptopopRoute
   '/api/public/orders': typeof ApiPublicOrdersRouteWithChildren
   '/api/public/orders/$id': typeof ApiPublicOrdersIdRoute
 }
@@ -169,6 +176,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/api/public/beekeeper': typeof ApiPublicBeekeeperRoute
+  '/api/public/cryptopop': typeof ApiPublicCryptopopRoute
   '/api/public/orders': typeof ApiPublicOrdersRouteWithChildren
   '/api/public/orders/$id': typeof ApiPublicOrdersIdRoute
 }
@@ -192,6 +200,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/api/public/beekeeper': typeof ApiPublicBeekeeperRoute
+  '/api/public/cryptopop': typeof ApiPublicCryptopopRoute
   '/api/public/orders': typeof ApiPublicOrdersRouteWithChildren
   '/api/public/orders/$id': typeof ApiPublicOrdersIdRoute
 }
@@ -215,6 +224,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin'
     | '/api/public/beekeeper'
+    | '/api/public/cryptopop'
     | '/api/public/orders'
     | '/api/public/orders/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -236,6 +246,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin'
     | '/api/public/beekeeper'
+    | '/api/public/cryptopop'
     | '/api/public/orders'
     | '/api/public/orders/$id'
   id:
@@ -258,6 +269,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/_authenticated/admin'
     | '/api/public/beekeeper'
+    | '/api/public/cryptopop'
     | '/api/public/orders'
     | '/api/public/orders/$id'
   fileRoutesById: FileRoutesById
@@ -280,6 +292,7 @@ export interface RootRouteChildren {
   ServicesRoute: typeof ServicesRoute
   TermsRoute: typeof TermsRoute
   ApiPublicBeekeeperRoute: typeof ApiPublicBeekeeperRoute
+  ApiPublicCryptopopRoute: typeof ApiPublicCryptopopRoute
   ApiPublicOrdersRoute: typeof ApiPublicOrdersRouteWithChildren
 }
 
@@ -411,6 +424,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicBeekeeperRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cryptopop': {
+      id: '/api/public/cryptopop'
+      path: '/api/public/cryptopop'
+      fullPath: '/api/public/cryptopop'
+      preLoaderRoute: typeof ApiPublicCryptopopRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/orders': {
       id: '/api/public/orders'
       path: '/api/public/orders'
@@ -469,6 +489,7 @@ const rootRouteChildren: RootRouteChildren = {
   ServicesRoute: ServicesRoute,
   TermsRoute: TermsRoute,
   ApiPublicBeekeeperRoute: ApiPublicBeekeeperRoute,
+  ApiPublicCryptopopRoute: ApiPublicCryptopopRoute,
   ApiPublicOrdersRoute: ApiPublicOrdersRouteWithChildren,
 }
 export const routeTree = rootRouteImport
