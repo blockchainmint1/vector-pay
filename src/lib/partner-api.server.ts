@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "crypto";
+import { z } from "zod";
 
 export type PartnerClient = {
   id: string;
