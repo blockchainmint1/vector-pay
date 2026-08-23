@@ -185,7 +185,7 @@ export async function authenticateSignedPartner(
   const walletSpecific = secretEnvNames?.length
     ? secretEnvNames
     : ["BEEKEEPER_WEBHOOK_SECRET", "BEEKEEPER_WEBHOOK"];
-  const sharedFallback = ["WALLET_WEBHOOK_SECRET", "SHARED_WEBHOOK_SECRET"];
+  const sharedFallback = ["WEBHOOK_SECRET", "WALLET_WEBHOOK_SECRET", "SHARED_WEBHOOK_SECRET"];
   const secret = [...walletSpecific, ...sharedFallback]
     .map((name) => process.env[name])
     .find((v) => !!v);
