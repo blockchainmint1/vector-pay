@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "crypto";
+import { z } from "zod";
 
 export type PartnerClient = {
   id: string;
@@ -166,20 +167,35 @@ export async function notifyPartner(
 /**
  * Shared-secret authentication for wallet partners that sign the raw request
  * body with HMAC-SHA256 instead of holding a VectorPay API key.
- * Header: X-Beekeeper-Signature: <hex> (sha256=<hex> also accepted).
+ *
+ * Each wallet can use its own secret (e.g. BEEKEEPER_WEBHOOK_SECRET or
+ * CRYPTOPOP_WEBHOOK_SECRET). If that isn't set we fall back to a shared
+ * WALLET_WEBHOOK_SECRET so a single secret can cover every wallet you control.
+ *
+ * Accepted signature headers (case-insensitive):
+ *   X-Partner-Signature, X-VectorPay-Signature,
+ *   X-Beekeeper-Signature, X-Cryptopop-Signature
+ * (sha256=<hex> prefix is accepted).
  */
 export async function authenticateSignedPartner(
   request: Request,
   rawBody: string,
+  secretEnvNames?: string[],
 ): Promise<PartnerClient | null> {
-  // Secret has been stored under both names; accept either.
-  const secret =
-    process.env['BEEKEEPER_WEBHOOK_SECRET'] || process.env['BEEKEEPER_WEBHOOK'];
+  const walletSpecific = secretEnvNames?.length
+    ? secretEnvNames
+    : ["BEEKEEPER_WEBHOOK_SECRET", "BEEKEEPER_WEBHOOK"];
+  const sharedFallback = ["WALLET_WEBHOOK_SECRET", "SHARED_WEBHOOK_SECRET"];
+  const secret = [...walletSpecific, ...sharedFallback]
+    .map((name) => process.env[name])
+    .find((v) => !!v);
   if (!secret) return null;
 
   const header =
-    request.headers.get("x-beekeeper-signature") ??
+    request.headers.get("x-partner-signature") ??
     request.headers.get("x-vectorpay-signature") ??
+    request.headers.get("x-beekeeper-signature") ??
+    request.headers.get("x-cryptopop-signature") ??
     "";
   const provided = header.trim().replace(/^sha256=/i, "");
   if (!provided) return null;
@@ -187,7 +203,9 @@ export async function authenticateSignedPartner(
   const expected = createHmac("sha256", secret).update(rawBody).digest("hex");
   if (!safeEqualHex(provided.toLowerCase(), expected)) return null;
 
-  const partnerName = request.headers.get("x-partner-name")?.trim() || "Beekeeper Wallet";
+  const partnerName =
+    request.headers.get("x-partner-name")?.trim() ||
+    (secretEnvNames?.some((n) => n.includes("CRYPTOPOP")) ? "CryptoPop Wallet" : "Beekeeper Wallet");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   const { data: existing } = await supabaseAdmin
@@ -211,4 +229,187 @@ export async function authenticateSignedPartner(
 
   if (error || !created) return null;
   return created as PartnerClient;
+}
+
+const ORDER_SELECT =
+  "id, direction, status, merchant_name, asset, asset_amount, usd_amount, rate, fee_usd, fee_bps, discount_bps, account_ref, external_reference, occurred_at, updated_at";
+
+const num = z.union([z.number(), z.string()]).transform((v) => Number(v));
+
+/** Lenient shape: accepts the common field aliases wallet partners send. */
+const handoffSchema = z
+  .object({
+    side: z.string().optional(),
+    type: z.string().optional(),
+    direction: z.string().optional(),
+    reference: z.string().optional(),
+    order_id: z.string().optional(),
+    external_reference: z.string().optional(),
+    account_ref: z.string().optional(),
+    user_id: z.string().optional(),
+    customer_name: z.string().optional(),
+    name: z.string().optional(),
+    customer_email: z.string().optional(),
+    email: z.string().optional(),
+    asset: z.string().optional(),
+    chain: z.string().optional(),
+    network: z.string().optional(),
+    destination_address: z.string().optional(),
+    address: z.string().optional(),
+    asset_amount: num.optional(),
+    amount: num.optional(),
+    usd_amount: num.optional(),
+    amount_usd: num.optional(),
+    total_usd: num.optional(),
+    rate: num.optional(),
+    fee_usd: num.optional(),
+    customer_phone: z.string().optional(),
+    phone: z.string().optional(),
+    return_url: z.string().optional(),
+    redirect_url: z.string().optional(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
+  })
+  .passthrough();
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+}
+
+/** Builds a POST handler for a wallet partner handoff endpoint. */
+export function createWalletHandoffHandler(
+  source: string,
+  defaultPartnerName: string,
+  secretEnvNames?: string[],
+) {
+  return async ({ request }: { request: Request }) => {
+    const rawBody = await request.text();
+    const client = await authenticateSignedPartner(request, rawBody, secretEnvNames);
+    if (!client) return json({ error: "unauthorized" }, 401);
+
+    let raw: unknown;
+    try {
+      raw = JSON.parse(rawBody);
+    } catch {
+      return json({ error: "invalid_json" }, 400);
+    }
+
+    const parsed = handoffSchema.safeParse(raw);
+    if (!parsed.success) {
+      return json({ error: "invalid_request", details: parsed.error.issues }, 400);
+    }
+    const body = parsed.data;
+
+    const sideRaw = (body.side ?? body.type ?? body.direction ?? "").toLowerCase();
+    if (!sideRaw) return json({ error: "missing_side" }, 400);
+    const direction =
+      sideRaw === "buy" || sideRaw === "topup" || sideRaw === "deposit" ? "topup" : "cashout";
+
+    const reference = body.reference ?? body.order_id ?? body.external_reference ?? "";
+    if (!reference) return json({ error: "missing_reference" }, 400);
+
+    // Gross, fee-inclusive total the customer's bank is debited.
+    const usdAmount =
+      body.usd_amount ?? body.total_usd ?? body.amount_usd ?? body.amount ?? 0;
+    if (!Number.isFinite(usdAmount) || usdAmount <= 0) {
+      return json({ error: "invalid_usd_amount" }, 400);
+    }
+
+    const accountRef = body.account_ref ?? body.user_id ?? null;
+    const customerName = body.customer_name ?? body.name ?? `${client.name} customer`;
+    const customerEmail = body.customer_email ?? body.email ?? null;
+    const asset = (body.asset ?? "USDT").toUpperCase();
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: existing } = await supabaseAdmin
+      .from("crypto_transactions")
+      .select(ORDER_SELECT)
+      .eq("api_client_id", client.id)
+      .eq("external_reference", reference)
+      .maybeSingle();
+
+    const checkoutBase = `${new URL(request.url).origin}/checkout`;
+    const checkoutUrl = (orderId: string) =>
+      `${checkoutBase}?order_id=${encodeURIComponent(orderId)}&reference=${encodeURIComponent(
+        reference,
+      )}&usd_amount=${encodeURIComponent(String(usdAmount))}${
+        accountRef ? `&account_ref=${encodeURIComponent(accountRef)}` : ""
+      }`;
+
+    if (existing) {
+      const row = existing as OrderRow;
+      return json(
+        {
+          order: serializeOrder(row),
+          checkout_url: checkoutUrl(row.id),
+          idempotent: true,
+        },
+        200,
+      );
+    }
+
+    const { feeBps, discountBps } = await resolveFeeTier(accountRef);
+    // The wallet quotes the fee on top of the asset value: a $100 order of
+    // asset debits $101. So usd_amount is the gross, fee-inclusive total —
+    // when the wallet omits the fee we back it out of that total rather
+    // than charging a second fee on top.
+    const feeUsd =
+      body.fee_usd !== undefined && Number.isFinite(body.fee_usd)
+        ? (body.fee_usd as number)
+        : feeFromGross(usdAmount, feeBps, discountBps);
+
+    const rate =
+      Number.isFinite(body.rate ?? NaN) && (body.rate as number) > 0
+        ? (body.rate as number)
+        : 1;
+    const netUsd = Math.max(0, usdAmount - feeUsd);
+    const assetAmount = Number.isFinite(body.asset_amount ?? NaN)
+      ? (body.asset_amount as number)
+      : Math.round((netUsd / rate) * 1e8) / 1e8;
+
+    const now = new Date().toISOString();
+
+    const { data: row, error } = await supabaseAdmin
+      .from("crypto_transactions")
+      .insert({
+        direction,
+        status: "pending",
+        merchant_name: customerName,
+        merchant_email: customerEmail,
+        asset,
+        chain: (body.chain ?? body.network ?? asset).toLowerCase(),
+        destination_address: body.destination_address ?? body.address ?? null,
+        asset_amount: assetAmount,
+        usd_amount: usdAmount,
+        rate: body.rate ?? null,
+        fee_usd: feeUsd,
+        fee_bps: feeBps,
+        discount_bps: discountBps,
+        account_ref: accountRef,
+        external_reference: reference,
+        api_client_id: client.id,
+        source,
+        payload: {
+          ...(body as Record<string, unknown>),
+          ...((body.metadata ?? {}) as Record<string, unknown>),
+          customer_phone: body.customer_phone ?? body.phone ?? null,
+          return_url: body.return_url ?? body.redirect_url ?? null,
+        } as never,
+        occurred_at: now,
+        status_history: [{ status: "pending", at: now, by: client.name }],
+      })
+      .select(ORDER_SELECT)
+      .single();
+
+    if (error) return json({ error: "create_failed", message: error.message }, 500);
+
+    const created = row as OrderRow;
+    return json(
+      { order: serializeOrder(created), checkout_url: checkoutUrl(created.id) },
+      201,
+    );
+  };
 }
