@@ -7,6 +7,7 @@ export const Route = createFileRoute("/api/public/cryptopop")({
       POST: createWalletHandoffHandler("cryptopop", "CryptoPop Wallet", [
         "CRYPTOPOP_WEBHOOK_SECRET",
         "CRYPTOPOP_WEBHOOK",
+        "WEBHOOK_SECRET",
       ]),
     },
   },

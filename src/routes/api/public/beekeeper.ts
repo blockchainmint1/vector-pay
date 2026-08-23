@@ -7,6 +7,7 @@ export const Route = createFileRoute("/api/public/beekeeper")({
       POST: createWalletHandoffHandler("beekeeper", "Beekeeper Wallet", [
         "BEEKEEPER_WEBHOOK_SECRET",
         "BEEKEEPER_WEBHOOK",
+        "WEBHOOK_SECRET",
       ]),
     },
   },
