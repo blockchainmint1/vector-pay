@@ -494,6 +494,10 @@ export async function verifyCashoutOrder(orderId: string, depth = 0): Promise<{ 
           status_history: [...history, { status: next, at: new Date().toISOString(), by: "deposit-verifier", note }] as never,
         })
         .eq("id", orderId);
+      {
+        const { emailOrderUpdate } = await import("@/lib/email-templates/order-emails.server");
+        await emailOrderUpdate(orderId, next, { needsBank: Boolean(wireStatus) });
+      }
       if (order.source === "beekeeper" && order.external_reference) {
         const site = (process.env["SITE_URL"] ?? "https://vector-pay.com").replace(/\/$/, "");
         await notifyBeekeeperStatus({

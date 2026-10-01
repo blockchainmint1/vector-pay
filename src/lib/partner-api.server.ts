@@ -426,6 +426,10 @@ export function createWalletHandoffHandler(
     if (error) return json({ error: "create_failed", message: error.message }, 500);
 
     const created = row as OrderRow;
+    {
+      const { emailOrderUpdate } = await import("@/lib/email-templates/order-emails.server");
+      await emailOrderUpdate(created.id, "pending");
+    }
 
     // Cash-outs: record each signed transfer and try to verify it on chain right away.
     const transfers = (body as { transfers?: unknown }).transfers;
