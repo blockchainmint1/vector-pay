@@ -57,6 +57,8 @@ export interface CheckoutOrder {
   onchainTxid: string | null;
   /** Payout bank remembered from this customer's earlier cash-out (masked only). */
   savedBank: { institution: string | null; mask: string; subtype: string | null } | null;
+  /** Customer identity collected on checkout (wallet orders carry only a private ID). */
+  identity: { required: boolean; verified: boolean; known: boolean; emailHint: string | null };
   createdAt: string;
 }
 
