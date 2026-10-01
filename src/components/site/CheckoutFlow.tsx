@@ -79,7 +79,7 @@ export function CheckoutFlow({ reference }: { reference: string | null }) {
       } else if (o.direction === "cashout" && o.savedBank && !o.bank) {
         setPhase("review");
       } else if (o.status === "awaiting_deposit" || o.status === "confirming") {
-        setPhase(o.direction === "cashout" && !o.bank ? "review" : "deposit");
+        setPhase(o.direction === "cashout" && !o.bank ? "review" : "done");
       } else {
         setPhase("review");
       }
@@ -149,7 +149,7 @@ export function CheckoutFlow({ reference }: { reference: string | null }) {
       });
       setOrder(result.order);
       setChecks(result.checks);
-      setPhase(result.order.direction === "cashout" ? "deposit" : "done");
+      setPhase(result.order.direction === "cashout" ? "done" : "done");
     } catch (e) {
       setError(e instanceof Error ? e.message : "We couldn't authorize this order.");
     } finally {
@@ -168,7 +168,7 @@ export function CheckoutFlow({ reference }: { reference: string | null }) {
       setOrder(result.order);
       setChecks(result.checks);
       const s = result.order.status;
-      setPhase(s === "awaiting_deposit" ? "deposit" : "done");
+      setPhase(s ? "done" : "done");
     } catch (e) {
       setError(e instanceof Error ? e.message : "We couldn't use your saved account.");
     } finally {
@@ -407,7 +407,7 @@ export function CheckoutFlow({ reference }: { reference: string | null }) {
           </h3>
           <p className="mt-2 text-sm text-muted-foreground">
             {isSell
-              ? "We're confirming your transfer on-chain. Your ACH credit is sent as soon as it clears, typically within 1–3 business days."
+              ? "Your payout bank is set. Your wallet sends the coins and its transfer proof straight to us — there is nothing else to enter here. We match it on-chain automatically and send your ACH credit once it clears, typically within 1–3 business days."
               : order.status === "verifying"
                 ? "Your bank is verified and this order is queued for a short manual review. You'll be updated as soon as it clears."
                 : "Your ACH debit has been submitted. Your order settles once the funds clear, typically within 1–3 business days."}
