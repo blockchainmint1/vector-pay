@@ -514,14 +514,15 @@ async function payoutWithBank(
     {
       id: "identity",
       label: "Account ownership",
-      // Payouts require a name match: money leaves us.
-      status: bank.holderNames.length === 0 ? "fail" : matched ? "pass" : "fail",
+      // Name check is advisory only — Plaid Identity isn't enabled on our
+      // account, so holder names are usually unavailable. Never blocks payout.
+      status: bank.holderNames.length === 0 ? "warn" : matched ? "pass" : "warn",
       detail:
         bank.holderNames.length === 0
-          ? "Your bank didn't share an account holder name, so we can't credit this account."
+          ? "Your bank didn't share an account holder name. Payout proceeds without a name check."
           : matched
             ? `Held by ${bank.holderNames.join(", ")}.`
-            : `Account holder (${bank.holderNames.join(", ")}) doesn't match the order name. Payouts must go to your own account.`,
+            : `Account holder (${bank.holderNames.join(", ")}) doesn't match the order name. Proceeding without a name match.`,
     },
     {
       id: "disclaimers",
