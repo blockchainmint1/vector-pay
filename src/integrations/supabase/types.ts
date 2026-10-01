@@ -398,6 +398,7 @@ export type Database = {
           account_ref: string
           api_client_id: string
           created_at: string
+          customer_email: string | null
           holder_names: string[]
           id: string
           institution: string | null
@@ -413,6 +414,7 @@ export type Database = {
           account_ref: string
           api_client_id: string
           created_at?: string
+          customer_email?: string | null
           holder_names?: string[]
           id?: string
           institution?: string | null
@@ -428,6 +430,7 @@ export type Database = {
           account_ref?: string
           api_client_id?: string
           created_at?: string
+          customer_email?: string | null
           holder_names?: string[]
           id?: string
           institution?: string | null

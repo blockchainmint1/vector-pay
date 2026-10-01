@@ -1,0 +1,1 @@
+ALTER TABLE public.saved_payout_banks ADD COLUMN customer_email text;

@@ -428,7 +428,7 @@ export async function verifyCashoutOrder(orderId: string, depth = 0): Promise<{ 
   const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
   const { data: order } = await admin
     .from("crypto_transactions")
-    .select("id, status, external_reference, created_at, fee_bps, discount_bps, status_history, source, bank_verified_at, api_client_id, account_ref")
+    .select("id, status, external_reference, created_at, fee_bps, discount_bps, status_history, source, bank_verified_at, api_client_id, account_ref, merchant_email")
     .eq("id", orderId)
     .single();
   if (!order) throw new Error("Order not found");
@@ -451,7 +451,7 @@ export async function verifyCashoutOrder(orderId: string, depth = 0): Promise<{ 
   // verifier, which then advances the order to "paying".
   if (anyCredited && !hasBank && depth === 0 && order.external_reference) {
     const { findSavedBank } = await import("@/lib/plaid/saved-banks.server");
-    const saved = await findSavedBank(order.api_client_id, order.account_ref);
+    const saved = await findSavedBank(order.api_client_id, order.account_ref, order.merchant_email);
     if (saved) {
       try {
         const { authorizeSavedPayout } = await import("@/lib/plaid/checkout.server");

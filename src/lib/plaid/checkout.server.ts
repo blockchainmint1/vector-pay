@@ -166,7 +166,7 @@ export async function getOrder(reference: string): Promise<CheckoutOrder> {
   const order = toOrder(row);
   if (order.direction === "cashout" && !row['sealed_bank']) {
     const { findSavedBank, viewOf } = await import("./saved-banks.server");
-    order.savedBank = viewOf(await findSavedBank(str(row['api_client_id']), str(row['account_ref'])));
+    order.savedBank = viewOf(await findSavedBank(str(row['api_client_id']), str(row['account_ref']), str(row['merchant_email'])));
   }
   return order;
 }
@@ -454,6 +454,7 @@ export async function authorizePayout(input: {
       routingLast4: bank.routing.slice(-4),
       holderNames: bank.holderNames,
       sealedBank: seal(bank),
+      email: str(row['merchant_email']),
     });
   }
   return result;
@@ -467,7 +468,7 @@ export async function authorizeSavedPayout(input: {
 }): Promise<AuthorizeResult> {
   const row = await loadRow(input.reference);
   const { findSavedBank, touchSavedBank } = await import("./saved-banks.server");
-  const saved = await findSavedBank(str(row['api_client_id']), str(row['account_ref']));
+  const saved = await findSavedBank(str(row['api_client_id']), str(row['account_ref']), str(row['merchant_email']));
   if (!saved) throw new Error("We don't have a saved payout account for you. Please connect your bank.");
   const bank = unseal<SealedBank>(saved.sealed_bank);
   const result = await payoutWithBank(
