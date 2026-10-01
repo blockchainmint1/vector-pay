@@ -210,6 +210,7 @@ async function appendStatus(
 /* ─── bank linking ─────────────────────────────────────────────────── */
 
 export async function startBankLink(reference: string, redirectUri?: string) {
+  await requireIdentity(await loadRow(reference));
   const order = await getOrder(reference);
   const r = await createLinkToken(`vp_${order.id}`, redirectUri, {
     phone: order.customerPhone,
@@ -288,6 +289,7 @@ export async function authorizeDebit(input: {
   acceptedDisclaimers: string[];
 }): Promise<AuthorizeResult> {
   const row = await loadRow(input.reference);
+  await requireIdentity(row);
   const order = toOrder(row);
   if (order.direction !== "topup") throw new Error("This order isn't a bank-funded purchase.");
   if (["debit_submitted", "settled", "completed", "paid"].includes(order.status)) {
@@ -447,6 +449,7 @@ export async function authorizePayout(input: {
   acceptedDisclaimers: string[];
 }): Promise<AuthorizeResult> {
   const row = await loadRow(input.reference);
+  await requireIdentity(row);
   let bank: SealedBank;
   try {
     bank = unseal<SealedBank>(input.sealedRef);
@@ -481,6 +484,7 @@ export async function authorizeSavedPayout(input: {
   note?: string;
 }): Promise<AuthorizeResult> {
   const row = await loadRow(input.reference);
+  await requireIdentity(row);
   const { findSavedBank, touchSavedBank } = await import("./saved-banks.server");
   const saved = await findSavedBank(str(row['api_client_id']), str(row['account_ref']), str(row['merchant_email']));
   if (!saved) throw new Error("We don't have a saved payout account for you. Please connect your bank.");
