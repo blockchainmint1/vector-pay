@@ -71,6 +71,34 @@ export const authorizeSavedCheckout = createServerFn({ method: "POST" })
     return authorizeSavedPayout(data);
   });
 
+const profileSchema = z.object({
+  fullName: z.string().trim().min(2).max(120),
+  email: z.string().trim().email().max(255),
+  addressLine1: z.string().trim().min(3).max(200),
+  addressLine2: z.string().trim().max(200).optional(),
+  city: z.string().trim().min(2).max(100),
+  state: z.string().trim().regex(/^[A-Za-z]{2}$/, "Use the 2-letter state code").transform((v) => v.toUpperCase()),
+  postalCode: z.string().trim().regex(/^\d{5}(-\d{4})?$/, "Enter a 5-digit ZIP code"),
+});
+
+/** Sends the email code (new customers include their details). */
+export const sendCheckoutCode = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) => referenceSchema.extend({ profile: profileSchema.optional() }).parse(data))
+  .handler(async ({ data }) => {
+    const { loadRow } = await import("./checkout.server");
+    const { startIdentity } = await import("./customer.server");
+    return startIdentity(await loadRow(data.reference), data.profile);
+  });
+
+export const confirmCheckoutCode = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) => referenceSchema.extend({ code: z.string().trim().regex(/^\d{6}$/) }).parse(data))
+  .handler(async ({ data }) => {
+    const { loadRow } = await import("./checkout.server");
+    const { confirmIdentity } = await import("./customer.server");
+    await confirmIdentity(await loadRow(data.reference), data.code);
+    return { ok: true };
+  });
+
 export const reportCheckoutDeposit = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) =>
     referenceSchema.extend({ txid: z.string().trim().min(8).max(200) }).parse(data),
