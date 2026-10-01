@@ -156,7 +156,7 @@ export const fulfillCryptoTransaction = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: current, error: readError } = await context.supabase
       .from("crypto_transactions")
-      .select("id, status, status_history, api_client_id, external_reference, account_ref, notes")
+      .select("id, status, status_history, api_client_id, external_reference, account_ref, notes, source")
       .eq("id", data.id)
       .single();
     if (readError) throw new Error(readError.message);
@@ -179,6 +179,11 @@ export const fulfillCryptoTransaction = createServerFn({ method: "POST" })
       .eq("id", data.id);
 
     if (error) throw new Error(error.message);
+
+    if (current.source === "beekeeper" && current.external_reference) {
+      const { notifyBeekeeperStatus } = await import("@/lib/cashout/verify.server");
+      await notifyBeekeeperStatus({ reference: current.external_reference, status: nextStatus, detail: `Payout sent: ${data.txid}` });
+    }
 
     if (current.api_client_id) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
