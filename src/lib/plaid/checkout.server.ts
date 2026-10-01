@@ -133,19 +133,20 @@ function toOrder(row: Row): CheckoutOrder {
     gateChecks: checks,
     onchainTxid: str(row['onchain_txid']),
     savedBank: null,
+    identity: { required: false, verified: true, known: false, emailHint: null },
     createdAt: String(row['created_at'] ?? new Date().toISOString()),
   };
 }
 
 const SELECT =
-  "id, direction, status, merchant_name, merchant_email, payload, asset, chain, asset_amount, usd_amount, fee_usd, external_reference, account_ref, destination_address, deposit_address, onchain_txid, bank_summary, gate_checks, created_at, sealed_bank, status_history, api_client_id";
+  "id, direction, status, merchant_name, merchant_email, payload, asset, chain, asset_amount, usd_amount, fee_usd, external_reference, account_ref, destination_address, deposit_address, onchain_txid, bank_summary, gate_checks, created_at, sealed_bank, status_history, api_client_id, customer_verified_at";
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   return supabaseAdmin;
 }
 
-async function loadRow(reference: string): Promise<Row> {
+export async function loadRow(reference: string): Promise<Row> {
   const db = await admin();
   const byRef = await db
     .from("crypto_transactions")
@@ -161,10 +162,21 @@ async function loadRow(reference: string): Promise<Row> {
   return row;
 }
 
+async function requireIdentity(row: Row) {
+  const { assertIdentity } = await import("./customer.server");
+  await assertIdentity(row);
+}
+
 export async function getOrder(reference: string): Promise<CheckoutOrder> {
   const row = await loadRow(reference);
   const order = toOrder(row);
-  if (order.direction === "cashout" && !row['sealed_bank']) {
+  const { identityState } = await import("./customer.server");
+  order.identity = await identityState(row);
+  if (!order.identity.verified) {
+    // Nothing personal until the customer proves who they are.
+    order.customerName = null;
+    order.customerEmail = null;
+  } else if (order.direction === "cashout" && !row['sealed_bank']) {
     const { findSavedBank, viewOf } = await import("./saved-banks.server");
     order.savedBank = viewOf(await findSavedBank(str(row['api_client_id']), str(row['account_ref']), str(row['merchant_email'])));
   }
