@@ -1,0 +1,65 @@
+// Payout banks remembered per wallet customer (api_client_id + account_ref).
+// account_ref arrives inside an HMAC-signed wallet order, so only the wallet
+// can say which customer an order belongs to. A saved bank can only ever pay
+// the customer it was verified for — the checkout page never shows full numbers.
+
+export interface SavedBankView {
+  institution: string | null;
+  mask: string;
+  subtype: string | null;
+}
+
+async function admin() {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  return supabaseAdmin;
+}
+
+export async function findSavedBank(apiClientId: string | null, accountRef: string | null) {
+  if (!apiClientId || !accountRef) return null;
+  const db = await admin();
+  const { data } = await db
+    .from("saved_payout_banks")
+    .select("id, institution, mask, subtype, routing_last4, holder_names, sealed_bank")
+    .eq("api_client_id", apiClientId)
+    .eq("account_ref", accountRef)
+    .is("revoked_at", null)
+    .maybeSingle();
+  return data ?? null;
+}
+
+export function viewOf(row: { institution: string | null; mask: string; subtype: string | null } | null): SavedBankView | null {
+  return row ? { institution: row.institution, mask: row.mask, subtype: row.subtype } : null;
+}
+
+export async function saveBank(input: {
+  apiClientId: string;
+  accountRef: string;
+  institution: string | null;
+  mask: string;
+  subtype: string;
+  routingLast4: string;
+  holderNames: string[];
+  sealedBank: string;
+}) {
+  const db = await admin();
+  await db.from("saved_payout_banks").upsert(
+    {
+      api_client_id: input.apiClientId,
+      account_ref: input.accountRef,
+      institution: input.institution,
+      mask: input.mask,
+      subtype: input.subtype,
+      routing_last4: input.routingLast4,
+      holder_names: input.holderNames,
+      sealed_bank: input.sealedBank,
+      last_used_at: new Date().toISOString(),
+      revoked_at: null,
+    },
+    { onConflict: "api_client_id,account_ref" },
+  );
+}
+
+export async function touchSavedBank(id: string) {
+  const db = await admin();
+  await db.from("saved_payout_banks").update({ last_used_at: new Date().toISOString() }).eq("id", id);
+}
