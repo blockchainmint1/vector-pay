@@ -402,6 +402,11 @@ function AdminPage() {
                               {row.external_reference}
                             </span>
                           ) : null}
+                          {row.direction === "cashout" &&
+                          !(row as Record<string, unknown>)['bank_verified_at'] &&
+                          ["confirming", "awaiting_deposit", "pending"].includes(row.status) ? (
+                            <NeedsBank reference={row.external_reference ?? row.id} status={row.status} />
+                          ) : null}
                           <OrderDetails
                             row={row}
                             busy={fulfillMutation.isPending}
@@ -535,6 +540,29 @@ function DepositAddressesPanel() {
 }
 
 /** Signed crypto deposits attached to a cash-out, with per-check results. */
+/** Cash-out with no payout bank yet: flag it and hand ops a link to send the customer. */
+function NeedsBank({ reference, status }: { reference: string; status: string }) {
+  const [copied, setCopied] = useState(false);
+  const url = `${typeof window === "undefined" ? "" : window.location.origin}/checkout?reference=${encodeURIComponent(reference)}`;
+  return (
+    <span className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+      <span className={status === "confirming" ? "rounded bg-destructive/15 px-1.5 py-0.5 font-medium text-destructive" : "rounded bg-muted px-1.5 py-0.5 text-muted-foreground"}>
+        {status === "confirming" ? "Needs bank — money received" : "No payout bank yet"}
+      </span>
+      <button
+        type="button"
+        onClick={() => {
+          void navigator.clipboard.writeText(url);
+          setCopied(true);
+        }}
+        className="rounded-md border border-input px-2 py-0.5 text-foreground hover:border-accent"
+      >
+        {copied ? "Link copied" : "Copy bank-link for customer"}
+      </button>
+    </span>
+  );
+}
+
 function CashoutDeposits({ id }: { id: string }) {
   const list = useServerFn(listCashoutTransfers);
   const recheck = useServerFn(recheckCashoutDeposits);
