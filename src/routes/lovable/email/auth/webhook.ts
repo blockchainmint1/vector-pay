@@ -9,7 +9,7 @@ import { EmailChangeEmail } from '@/lib/email-templates/email-change'
 import { ReauthenticationEmail } from '@/lib/email-templates/reauthentication'
 
 // Configuration
-const SITE_NAME = "VectorPay LLC Website"
+const SITE_NAME = "VectorPay"
 const SENDER_DOMAIN = "notify.vector-pay.com"
 const ROOT_DOMAIN = "vector-pay.com"
 const FROM_DOMAIN = "vector-pay.com"
