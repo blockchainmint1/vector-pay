@@ -5,6 +5,8 @@ import { openPlaidLink } from "@/lib/plaid/plaid-link";
 import {
   authorizeCheckout,
   authorizeSavedCheckout,
+  confirmCheckoutCode,
+  sendCheckoutCode,
   createCheckoutLinkToken,
   getCheckoutOrder,
   getCheckoutStatus,
@@ -28,7 +30,7 @@ const PAYOUT_DISCLAIMERS = [
   "I understand the payout is sent only after the transfer is confirmed on-chain.",
 ];
 
-type Phase = "loading" | "review" | "bank" | "confirm" | "done" | "deposit";
+type Phase = "loading" | "identity" | "review" | "bank" | "confirm" | "done" | "deposit";
 
 export function CheckoutFlow({ reference }: { reference: string | null }) {
   const loadOrder = useServerFn(getCheckoutOrder);
@@ -74,7 +76,9 @@ export function CheckoutFlow({ reference }: { reference: string | null }) {
       setOrder(o);
       setAvailable(o.direction === "cashout" ? s.payouts : s.bankLinking);
       setChecks(o.gateChecks);
-      if (["debit_submitted", "settled", "completed", "paid", "paying"].includes(o.status)) {
+      if (o.identity.required && !o.identity.verified && !["debit_submitted", "settled", "completed", "paid", "paying"].includes(o.status)) {
+        setPhase("identity");
+      } else if (["debit_submitted", "settled", "completed", "paid", "paying"].includes(o.status)) {
         setPhase("done");
       } else if (o.direction === "cashout" && o.savedBank && !o.bank) {
         setPhase("review");
@@ -245,6 +249,10 @@ export function CheckoutFlow({ reference }: { reference: string | null }) {
             order again.
           </p>
         </Card>
+      ) : null}
+
+      {reference && phase === "identity" && order ? (
+        <IdentityStep reference={reference} known={order.identity.known} emailHint={order.identity.emailHint} onDone={refresh} />
       ) : null}
 
       {reference && phase === "review" && order && isSell && order.savedBank && useSaved ? (
@@ -466,6 +474,106 @@ export function CheckoutFlow({ reference }: { reference: string | null }) {
       </p>
     </div>
   );
+}
+
+const EMPTY = { fullName: "", email: "", addressLine1: "", addressLine2: "", city: "", state: "", postalCode: "" };
+
+/** First visit: name, email, mailing address + email code. Returning: email code only. */
+function IdentityStep({ reference, known, emailHint, onDone }: { reference: string; known: boolean; emailHint: string | null; onDone: () => Promise<void> }) {
+  const send = useServerFn(sendCheckoutCode);
+  const confirm = useServerFn(confirmCheckoutCode);
+  const [form, setForm] = useState(EMPTY);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  async function sendCode() {
+    setBusy(true);
+    setErr(null);
+    try {
+      const profile = known ? undefined : { ...form, addressLine2: form.addressLine2 || undefined };
+      const r = await send({ data: { reference, profile } });
+      setSentTo(r.emailHint ?? emailHint);
+    } catch (e) {
+      setErr(friendly(e, "We couldn't send the code."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function check() {
+    setBusy(true);
+    setErr(null);
+    try {
+      await confirm({ data: { reference, code } });
+      await onDone();
+    } catch (e) {
+      setErr(friendly(e, "That code didn't work."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const input = "mt-1 h-11 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground";
+  const filled = known || (form.fullName && form.email && form.addressLine1 && form.city && form.state && form.postalCode);
+
+  return (
+    <Card>
+      <h3 className="text-sm font-semibold text-foreground">{known ? "Welcome back — confirm it's you" : "Tell us about you"}</h3>
+      {sentTo ? (
+        <>
+          <p className="mt-2 text-sm text-muted-foreground">We emailed a 6-digit code to {sentTo}. Enter it below.</p>
+          <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} className={`${input} mt-4 tracking-widest`} placeholder="123456" aria-label="Email code" />
+          <button type="button" onClick={check} disabled={busy || code.length !== 6} className="bg-gradient-primary mt-4 inline-flex h-11 w-full items-center justify-center rounded-md text-sm font-semibold text-background disabled:opacity-60">
+            {busy ? "Checking…" : "Confirm"}
+          </button>
+          <button type="button" onClick={sendCode} disabled={busy} className="mt-3 w-full text-center text-sm text-muted-foreground underline hover:text-foreground">
+            Send a new code
+          </button>
+        </>
+      ) : (
+        <>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {known
+              ? `We'll email a code to ${emailHint ?? "the email on file"} before using your saved details.`
+              : "We need this once for the bank transfer. Next time you'll only confirm your email."}
+          </p>
+          {!known ? (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label className="text-sm text-foreground sm:col-span-2">Full legal name<input className={input} autoComplete="name" value={form.fullName} onChange={set("fullName")} /></label>
+              <label className="text-sm text-foreground sm:col-span-2">Email<input className={input} type="email" autoComplete="email" value={form.email} onChange={set("email")} /></label>
+              <label className="text-sm text-foreground sm:col-span-2">Street address<input className={input} autoComplete="address-line1" value={form.addressLine1} onChange={set("addressLine1")} /></label>
+              <label className="text-sm text-foreground sm:col-span-2">Apt, suite (optional)<input className={input} autoComplete="address-line2" value={form.addressLine2} onChange={set("addressLine2")} /></label>
+              <label className="text-sm text-foreground">City<input className={input} autoComplete="address-level2" value={form.city} onChange={set("city")} /></label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="text-sm text-foreground">State<input className={input} maxLength={2} placeholder="TX" autoComplete="address-level1" value={form.state} onChange={set("state")} /></label>
+                <label className="text-sm text-foreground">ZIP<input className={input} inputMode="numeric" autoComplete="postal-code" value={form.postalCode} onChange={set("postalCode")} /></label>
+              </div>
+            </div>
+          ) : null}
+          <button type="button" onClick={sendCode} disabled={busy || !filled} className="bg-gradient-primary mt-5 inline-flex h-11 w-full items-center justify-center rounded-md text-sm font-semibold text-background disabled:opacity-60">
+            {busy ? "Sending…" : "Email me a code"}
+          </button>
+        </>
+      )}
+      {err ? <p className="mt-3 text-sm text-destructive">{err}</p> : null}
+    </Card>
+  );
+}
+
+function friendly(e: unknown, fallback: string) {
+  const m = e instanceof Error ? e.message : "";
+  if (m.trim().startsWith("[")) {
+    try {
+      const issues = JSON.parse(m) as { message?: string }[];
+      return issues.map((i) => i.message).filter(Boolean).join(" ") || fallback;
+    } catch {
+      return fallback;
+    }
+  }
+  return m || fallback;
 }
 
 function statusLabel(status: string) {
