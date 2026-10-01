@@ -306,11 +306,11 @@ export async function recordTransfers(admin: Admin, orderId: string, transfers: 
     .eq("transaction_id", orderId);
   const existing = (have ?? []) as Array<{ id: string; chain: string; from_address: string | null; txid: string | null; status: string }>;
   for (const row of rows) {
-    if (row.txid && existing.some((e) => e.chain === row.chain && e.txid === row.txid)) continue;
-    if (!row.txid && existing.some((e) => e.chain === row.chain && e.from_address === row.from_address)) continue;
+    if (row.txid && existing.some((e) => e.chain === row["chain"] && e.txid === row.txid)) continue;
+    if (!row.txid && existing.some((e) => e.chain === row["chain"] && e.from_address === row["from_address"])) continue;
     if (row.txid) {
       const placeholder = existing.find(
-        (e) => !e.txid && e.chain === row.chain && e.from_address === row.from_address && e.status !== "verified",
+        (e) => !e.txid && e.chain === row["chain"] && e.from_address === row["from_address"] && e.status !== "verified",
       );
       if (placeholder) {
         await admin.from("cashout_transfers").delete().eq("id", placeholder.id);
