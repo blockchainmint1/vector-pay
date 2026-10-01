@@ -22,6 +22,13 @@
       "when": 1790856509092,
       "tag": "0002_saved_payout_banks_email",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1790883911743,
+      "tag": "0003_wallet_customers",
+      "breakpoints": true
     }
   ]
 }

@@ -192,6 +192,50 @@ export type Database = {
           },
         ]
       }
+      checkout_email_codes: {
+        Row: {
+          attempts: number
+          code_hash: string
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          pending_profile: Json | null
+          transaction_id: string
+          used_at: string | null
+        }
+        Insert: {
+          attempts?: number
+          code_hash: string
+          created_at?: string
+          email: string
+          expires_at: string
+          id?: string
+          pending_profile?: Json | null
+          transaction_id: string
+          used_at?: string | null
+        }
+        Update: {
+          attempts?: number
+          code_hash?: string
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          pending_profile?: Json | null
+          transaction_id?: string
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkout_email_codes_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "crypto_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contact_submissions: {
         Row: {
           business_name: string | null
@@ -243,6 +287,7 @@ export type Database = {
           chain: string | null
           created_at: string
           created_by: string | null
+          customer_verified_at: string | null
           deposit_address: string | null
           destination_address: string | null
           direction: Database["public"]["Enums"]["crypto_tx_direction"]
@@ -266,6 +311,7 @@ export type Database = {
           status_history: Json
           updated_at: string
           usd_amount: number
+          wallet_customer_id: string | null
         }
         Insert: {
           accepted_disclaimers?: Json | null
@@ -281,6 +327,7 @@ export type Database = {
           chain?: string | null
           created_at?: string
           created_by?: string | null
+          customer_verified_at?: string | null
           deposit_address?: string | null
           destination_address?: string | null
           direction: Database["public"]["Enums"]["crypto_tx_direction"]
@@ -304,6 +351,7 @@ export type Database = {
           status_history?: Json
           updated_at?: string
           usd_amount?: number
+          wallet_customer_id?: string | null
         }
         Update: {
           accepted_disclaimers?: Json | null
@@ -319,6 +367,7 @@ export type Database = {
           chain?: string | null
           created_at?: string
           created_by?: string | null
+          customer_verified_at?: string | null
           deposit_address?: string | null
           destination_address?: string | null
           direction?: Database["public"]["Enums"]["crypto_tx_direction"]
@@ -342,6 +391,7 @@ export type Database = {
           status_history?: Json
           updated_at?: string
           usd_amount?: number
+          wallet_customer_id?: string | null
         }
         Relationships: [
           {
@@ -356,6 +406,13 @@ export type Database = {
             columns: ["api_client_id"]
             isOneToOne: false
             referencedRelation: "api_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crypto_transactions_wallet_customer_id_fkey"
+            columns: ["wallet_customer_id"]
+            isOneToOne: false
+            referencedRelation: "wallet_customers"
             referencedColumns: ["id"]
           },
         ]
@@ -472,6 +529,65 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      wallet_customers: {
+        Row: {
+          account_ref: string
+          address_line1: string
+          address_line2: string | null
+          api_client_id: string
+          city: string
+          country: string
+          created_at: string
+          email: string
+          email_verified_at: string | null
+          full_name: string
+          id: string
+          postal_code: string
+          state: string
+          updated_at: string
+        }
+        Insert: {
+          account_ref: string
+          address_line1: string
+          address_line2?: string | null
+          api_client_id: string
+          city: string
+          country?: string
+          created_at?: string
+          email: string
+          email_verified_at?: string | null
+          full_name: string
+          id?: string
+          postal_code: string
+          state: string
+          updated_at?: string
+        }
+        Update: {
+          account_ref?: string
+          address_line1?: string
+          address_line2?: string | null
+          api_client_id?: string
+          city?: string
+          country?: string
+          created_at?: string
+          email?: string
+          email_verified_at?: string | null
+          full_name?: string
+          id?: string
+          postal_code?: string
+          state?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_customers_api_client_id_fkey"
+            columns: ["api_client_id"]
+            isOneToOne: false
+            referencedRelation: "api_clients"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
