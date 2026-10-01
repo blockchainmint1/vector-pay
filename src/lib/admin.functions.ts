@@ -120,6 +120,10 @@ export const updateCryptoTransactionStatus = createServerFn({ method: "POST" })
       .eq("id", data.id);
     if (error) throw new Error(error.message);
 
+    if (current.status !== data.status) {
+      const { emailOrderUpdate } = await import("@/lib/email-templates/order-emails.server");
+      await emailOrderUpdate(data.id, data.status);
+    }
     if (current.source === "beekeeper" && current.external_reference && current.status !== data.status) {
       const { notifyBeekeeperStatus } = await import("@/lib/cashout/verify.server");
       await notifyBeekeeperStatus({ reference: current.external_reference, status: data.status, detail: "Updated by VectorPay operations" });
@@ -180,6 +184,10 @@ export const fulfillCryptoTransaction = createServerFn({ method: "POST" })
 
     if (error) throw new Error(error.message);
 
+    {
+      const { emailOrderUpdate } = await import("@/lib/email-templates/order-emails.server");
+      await emailOrderUpdate(data.id, nextStatus);
+    }
     if (current.source === "beekeeper" && current.external_reference) {
       const { notifyBeekeeperStatus } = await import("@/lib/cashout/verify.server");
       await notifyBeekeeperStatus({ reference: current.external_reference, status: nextStatus, detail: `Payout sent: ${data.txid}` });

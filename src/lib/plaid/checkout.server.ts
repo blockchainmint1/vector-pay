@@ -191,6 +191,8 @@ async function appendStatus(
     })
     .eq("id", id);
   if (error) throw new Error(error.message);
+  const { emailOrderUpdate } = await import("@/lib/email-templates/order-emails.server");
+  await emailOrderUpdate(id, status);
 }
 
 /* ─── bank linking ─────────────────────────────────────────────────── */

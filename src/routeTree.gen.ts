@@ -30,6 +30,7 @@ import { Route as ApiPublicBeekeeperRouteImport } from './routes/api/public/beek
 import { Route as ApiPublicCryptopopRouteImport } from './routes/api/public/cryptopop'
 import { Route as ApiPublicOrdersRouteImport } from './routes/api/public/orders'
 import { Route as ApiPublicOrdersIdRouteImport } from './routes/api/public/orders.$id'
+import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -135,6 +136,12 @@ const ApiPublicOrdersIdRoute = ApiPublicOrdersIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => ApiPublicOrdersRoute,
 } as any)
+const LovableEmailTransactionalPreviewRoute =
+  LovableEmailTransactionalPreviewRouteImport.update({
+    id: '/lovable/email/transactional/preview',
+    path: '/lovable/email/transactional/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -157,6 +164,7 @@ export interface FileRoutesByFullPath {
   '/api/public/cryptopop': typeof ApiPublicCryptopopRoute
   '/api/public/orders': typeof ApiPublicOrdersRouteWithChildren
   '/api/public/orders/$id': typeof ApiPublicOrdersIdRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -179,6 +187,7 @@ export interface FileRoutesByTo {
   '/api/public/cryptopop': typeof ApiPublicCryptopopRoute
   '/api/public/orders': typeof ApiPublicOrdersRouteWithChildren
   '/api/public/orders/$id': typeof ApiPublicOrdersIdRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -203,6 +212,7 @@ export interface FileRoutesById {
   '/api/public/cryptopop': typeof ApiPublicCryptopopRoute
   '/api/public/orders': typeof ApiPublicOrdersRouteWithChildren
   '/api/public/orders/$id': typeof ApiPublicOrdersIdRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -227,6 +237,7 @@ export interface FileRouteTypes {
     | '/api/public/cryptopop'
     | '/api/public/orders'
     | '/api/public/orders/$id'
+    | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -249,6 +260,7 @@ export interface FileRouteTypes {
     | '/api/public/cryptopop'
     | '/api/public/orders'
     | '/api/public/orders/$id'
+    | '/lovable/email/transactional/preview'
   id:
     | '__root__'
     | '/'
@@ -272,6 +284,7 @@ export interface FileRouteTypes {
     | '/api/public/cryptopop'
     | '/api/public/orders'
     | '/api/public/orders/$id'
+    | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -294,6 +307,7 @@ export interface RootRouteChildren {
   ApiPublicBeekeeperRoute: typeof ApiPublicBeekeeperRoute
   ApiPublicCryptopopRoute: typeof ApiPublicCryptopopRoute
   ApiPublicOrdersRoute: typeof ApiPublicOrdersRouteWithChildren
+  LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -445,6 +459,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicOrdersIdRouteImport
       parentRoute: typeof ApiPublicOrdersRoute
     }
+    '/lovable/email/transactional/preview': {
+      id: '/lovable/email/transactional/preview'
+      path: '/lovable/email/transactional/preview'
+      fullPath: '/lovable/email/transactional/preview'
+      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -491,6 +512,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicBeekeeperRoute: ApiPublicBeekeeperRoute,
   ApiPublicCryptopopRoute: ApiPublicCryptopopRoute,
   ApiPublicOrdersRoute: ApiPublicOrdersRouteWithChildren,
+  LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
