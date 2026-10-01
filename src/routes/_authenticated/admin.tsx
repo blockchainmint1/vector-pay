@@ -1,4 +1,4 @@
-import { listCashoutTransfers, recheckCashoutDeposits } from "@/lib/cashout/cashout.functions";
+import { getDepositAddresses, listCashoutTransfers, recheckCashoutDeposits } from "@/lib/cashout/cashout.functions";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -464,6 +464,7 @@ function AdminPage() {
           </div>
         </div>
 
+        <DepositAddressesPanel />
         <AchOperations />
 
         <AdminIntegrations />
@@ -497,6 +498,41 @@ const HIDDEN_PAYLOAD_KEYS = new Set([
 ]);
 
 type GateCheck = { id?: string; label?: string; status?: string; detail?: string };
+
+/** Shared receiving addresses (from the SEED secret) to paste into Beekeeper. */
+function DepositAddressesPanel() {
+  const get = useServerFn(getDepositAddresses);
+  const q = useQuery({ queryKey: ["deposit-addresses"], queryFn: () => get() });
+  const addrs = q.data?.addresses ?? {};
+  const json = JSON.stringify(addrs);
+  return (
+    <section className="mt-8 rounded-lg border border-border p-4 text-sm">
+      <h2 className="font-medium text-foreground">Cash-out deposit addresses</h2>
+      <p className="mt-1 text-xs text-muted-foreground">
+        One shared address per chain. Paste the line below into Beekeeper as CASHOUT_DEPOSIT_ADDRESSES.
+      </p>
+      <dl className="mt-2 space-y-1 text-xs">
+        {Object.entries(addrs).map(([k, v]) => (
+          <Row key={k} k={k} v={v} />
+        ))}
+      </dl>
+      {Object.keys(addrs).length ? (
+        <div className="mt-2 flex gap-2">
+          <code className="flex-1 break-all rounded-md bg-muted p-2 text-xs text-foreground">{json}</code>
+          <button
+            type="button"
+            onClick={() => void navigator.clipboard.writeText(json)}
+            className="rounded-md border border-input px-2 text-xs text-foreground hover:border-accent"
+          >
+            Copy
+          </button>
+        </div>
+      ) : (
+        <p className="mt-2 text-xs text-destructive">{q.isLoading ? "Loading…" : "No addresses — check the SEED secret."}</p>
+      )}
+    </section>
+  );
+}
 
 /** Signed crypto deposits attached to a cash-out, with per-check results. */
 function CashoutDeposits({ id }: { id: string }) {

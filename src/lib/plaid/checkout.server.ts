@@ -1,3 +1,4 @@
+import { allDepositAddresses } from "@/lib/cashout/deposit-addresses.server";
 // Server-only orchestration for the hosted VectorPay checkout.
 //
 // Buy (topup):  customer links a bank → confidence gate → ACH debit authorized.
@@ -50,19 +51,7 @@ function env(name: string): string {
 }
 
 export function depositAddresses(): Record<string, string> {
-  const raw = env("CASHOUT_DEPOSIT_ADDRESSES");
-  if (!raw) return {};
-  try {
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    const out: Record<string, string> = {};
-    for (const [k, v] of Object.entries(parsed)) {
-      if (typeof v === "string" && v.trim()) out[k.toLowerCase()] = v.trim();
-    }
-    return out;
-  } catch {
-    console.error("[checkout] CASHOUT_DEPOSIT_ADDRESSES is not valid JSON");
-    return {};
-  }
+  return allDepositAddresses();
 }
 
 export function checkoutStatus() {
