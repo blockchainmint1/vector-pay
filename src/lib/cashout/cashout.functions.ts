@@ -30,3 +30,12 @@ export const recheckCashoutDeposits = createServerFn({ method: "POST" })
     const { verifyCashoutOrder } = await import("./verify.server");
     return verifyCashoutOrder(data.id);
   });
+
+/** Public deposit addresses only — paste these into Beekeeper's CASHOUT_DEPOSIT_ADDRESSES. */
+export const getDepositAddresses = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { allDepositAddresses } = await import("./deposit-addresses.server");
+    return { addresses: allDepositAddresses() };
+  });

@@ -8,6 +8,7 @@ import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { ripemd160 } from "@noble/hashes/legacy.js";
 import { base58check, base64, bech32 } from "@scure/base";
+import { allDepositAddresses } from "./deposit-addresses.server";
 
 export type Check = { id: string; label: string; status: "pass" | "warn" | "fail"; detail: string };
 
@@ -51,13 +52,7 @@ const DEFAULT_RPC: Record<string, string> = {
 };
 
 export function depositAddressFor(chain: string): string | null {
-  try {
-    const parsed = JSON.parse(process.env["CASHOUT_DEPOSIT_ADDRESSES"] ?? "{}") as Record<string, unknown>;
-    const v = parsed[chain];
-    return typeof v === "string" && v.trim() ? v.trim() : null;
-  } catch {
-    return null;
-  }
+  return allDepositAddresses()[chain] ?? null;
 }
 
 export function buildProofMessage(ref: string, t: IncomingTransfer): string {
