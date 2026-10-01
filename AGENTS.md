@@ -9,4 +9,4 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 - Cash-out deposits are credited only via signed proof + on-chain txid read (src/lib/cashout/verify.server.ts, table cashout_transfers with unique chain+txid); never match by amount — one shared deposit address per chain.
-- Payout banks are remembered per wallet customer in saved_payout_banks (api_client_id + signed account_ref, sealed); a cash-out never advances to "paying" without a bank on the order — the verifier auto-attaches the saved bank or flags NEEDS BANK and notifies the wallet with status "needs_bank" + checkout_url.
+- Payout banks are remembered per wallet customer in saved_payout_banks (api_client_id + signed account_ref + matching customer email, sealed); a cash-out never advances to "paying" without a bank on the order — the verifier auto-attaches the saved bank or flags NEEDS BANK and notifies the wallet with status "needs_bank" + checkout_url.
