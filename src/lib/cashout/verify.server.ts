@@ -298,7 +298,25 @@ export async function recordTransfers(admin: Admin, orderId: string, transfers: 
     const ids = (t.txids ?? []).filter(Boolean);
     return ids.length ? ids.map((txid) => ({ ...base, txid })) : [{ ...base, txid: null }];
   });
+  // Repeat sends: skip rows this order already holds, and let a send that now
+  // carries txids replace its earlier txid-less placeholder (proof-before-send).
+  const { data: have } = await admin
+    .from("cashout_transfers")
+    .select("id, chain, from_address, txid, status")
+    .eq("transaction_id", orderId);
+  const existing = (have ?? []) as Array<{ id: string; chain: string; from_address: string | null; txid: string | null; status: string }>;
   for (const row of rows) {
+    if (row.txid && existing.some((e) => e.chain === row.chain && e.txid === row.txid)) continue;
+    if (!row.txid && existing.some((e) => e.chain === row.chain && e.from_address === row.from_address)) continue;
+    if (row.txid) {
+      const placeholder = existing.find(
+        (e) => !e.txid && e.chain === row.chain && e.from_address === row.from_address && e.status !== "verified",
+      );
+      if (placeholder) {
+        await admin.from("cashout_transfers").delete().eq("id", placeholder.id);
+        existing.splice(existing.indexOf(placeholder), 1);
+      }
+    }
     const { error } = await admin.from("cashout_transfers").insert(row as never);
     if (error && row.txid) {
       // Unique (chain, txid): this deposit is already attached to another order.

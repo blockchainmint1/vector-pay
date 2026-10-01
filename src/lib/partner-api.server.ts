@@ -359,6 +359,17 @@ export function createWalletHandoffHandler(
 
     if (existing) {
       const row = existing as OrderRow;
+      // Proof-before-send: the wallet re-posts the same order with txids once coins move.
+      const again = (body as { transfers?: unknown }).transfers;
+      if (direction === "cashout" && Array.isArray(again) && again.length) {
+        try {
+          const { recordTransfers, verifyCashoutOrder } = await import("@/lib/cashout/verify.server");
+          await recordTransfers(supabaseAdmin, row.id, again.slice(0, 50) as never);
+          await verifyCashoutOrder(row.id);
+        } catch (e) {
+          console.error("[cashout] repeat transfer verification failed", e);
+        }
+      }
       return json(
         {
           order: serializeOrder(row),
