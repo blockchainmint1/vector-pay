@@ -4,6 +4,7 @@ import { Card } from "@/components/site/PageHeader";
 import { openPlaidLink } from "@/lib/plaid/plaid-link";
 import {
   authorizeCheckout,
+  authorizeSavedCheckout,
   createCheckoutLinkToken,
   getCheckoutOrder,
   getCheckoutStatus,
@@ -35,6 +36,8 @@ export function CheckoutFlow({ reference }: { reference: string | null }) {
   const linkToken = useServerFn(createCheckoutLinkToken);
   const verifyBank = useServerFn(verifyCheckoutBank);
   const authorize = useServerFn(authorizeCheckout);
+  const authorizeSaved = useServerFn(authorizeSavedCheckout);
+  const [useSaved, setUseSaved] = useState(true);
   const reportDeposit = useServerFn(reportCheckoutDeposit);
 
   const [order, setOrder] = useState<CheckoutOrder | null>(null);
@@ -73,8 +76,10 @@ export function CheckoutFlow({ reference }: { reference: string | null }) {
       setChecks(o.gateChecks);
       if (["debit_submitted", "settled", "completed", "paid", "paying"].includes(o.status)) {
         setPhase("done");
+      } else if (o.direction === "cashout" && o.savedBank && !o.bank) {
+        setPhase("review");
       } else if (o.status === "awaiting_deposit" || o.status === "confirming") {
-        setPhase("deposit");
+        setPhase(o.direction === "cashout" && !o.bank ? "review" : "deposit");
       } else {
         setPhase("review");
       }
@@ -152,6 +157,25 @@ export function CheckoutFlow({ reference }: { reference: string | null }) {
     }
   }
 
+  async function submitSaved() {
+    if (!reference) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await authorizeSaved({
+        data: { reference, acceptedDisclaimers: disclaimers.filter((_, i) => accepted[i]) },
+      });
+      setOrder(result.order);
+      setChecks(result.checks);
+      const s = result.order.status;
+      setPhase(s === "awaiting_deposit" ? "deposit" : "done");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "We couldn't use your saved account.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submitTxid() {
     if (!reference) return;
     setBusy(true);
@@ -224,7 +248,54 @@ export function CheckoutFlow({ reference }: { reference: string | null }) {
         </Card>
       ) : null}
 
-      {reference && phase === "review" && order ? (
+      {reference && phase === "review" && order && isSell && order.savedBank && useSaved ? (
+        <Card>
+          <h3 className="text-sm font-semibold text-foreground">Where should we send your money?</h3>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Send {usd(order.totalUsd)} to your{" "}
+            <span className="font-medium text-foreground">
+              {order.savedBank.institution ?? "bank"} {order.savedBank.subtype ?? "account"} ending in{" "}
+              {order.savedBank.mask}
+            </span>
+            ?
+          </p>
+          <ul className="mt-5 space-y-3">
+            {disclaimers.map((text, i) => (
+              <li key={text} className="flex gap-3 text-sm">
+                <input
+                  id={`saved-disclaimer-${i}`}
+                  type="checkbox"
+                  checked={accepted[i] ?? false}
+                  onChange={(e) =>
+                    setAccepted((prev) => prev.map((v, idx) => (idx === i ? e.target.checked : v)))
+                  }
+                  className="mt-1 h-4 w-4 shrink-0 rounded border-border"
+                />
+                <label htmlFor={`saved-disclaimer-${i}`} className="text-muted-foreground">
+                  {text}
+                </label>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={submitSaved}
+            disabled={busy || !allAccepted}
+            className="bg-gradient-primary mt-6 inline-flex h-11 w-full items-center justify-center rounded-md text-sm font-semibold text-background disabled:opacity-60"
+          >
+            {busy ? "Confirming…" : `Send to account ending in ${order.savedBank.mask}`}
+          </button>
+          <button
+            type="button"
+            onClick={() => setUseSaved(false)}
+            className="mt-3 w-full text-center text-sm text-muted-foreground underline hover:text-foreground"
+          >
+            Use a different bank account
+          </button>
+        </Card>
+      ) : null}
+
+      {reference && phase === "review" && order && !(isSell && order.savedBank && useSaved) ? (
         <Card>
           <h3 className="text-sm font-semibold text-foreground">
             {isSell ? "Verify your payout account" : "Verify your bank account"}

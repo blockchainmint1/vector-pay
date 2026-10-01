@@ -424,11 +424,11 @@ async function verifyOne(admin: Admin, ref: string, createdAt: string, row: Tran
 }
 
 /** Re-verifies every transfer on a cash-out order and advances its status. */
-export async function verifyCashoutOrder(orderId: string) {
+export async function verifyCashoutOrder(orderId: string, depth = 0): Promise<{ credited: number; fee: number; payout: number; transfers: number; needsBank: boolean }> {
   const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
   const { data: order } = await admin
     .from("crypto_transactions")
-    .select("id, status, external_reference, created_at, fee_bps, discount_bps, status_history, source")
+    .select("id, status, external_reference, created_at, fee_bps, discount_bps, status_history, source, bank_verified_at, api_client_id, account_ref")
     .eq("id", orderId)
     .single();
   if (!order) throw new Error("Order not found");
@@ -444,37 +444,73 @@ export async function verifyCashoutOrder(orderId: string) {
   const netBps = Math.max(0, (order.fee_bps ?? 0) - (order.discount_bps ?? 0));
   const fee = Math.round(credited * netBps) / 10000;
   const payout = Math.max(0, Math.round((credited - fee) * 100) / 100);
+  const hasBank = Boolean(order.bank_verified_at);
+
+  // Money arrived but no payout bank on the order: attach the customer's saved
+  // bank (verified on an earlier cash-out). authorizeSavedPayout re-runs this
+  // verifier, which then advances the order to "paying".
+  if (anyCredited && !hasBank && depth === 0 && order.external_reference) {
+    const { findSavedBank } = await import("@/lib/plaid/saved-banks.server");
+    const saved = await findSavedBank(order.api_client_id, order.account_ref);
+    if (saved) {
+      try {
+        const { authorizeSavedPayout } = await import("@/lib/plaid/checkout.server");
+        await authorizeSavedPayout({
+          reference: order.external_reference,
+          acceptedDisclaimers: ["Standing payout authorization from the customer's earlier verified cash-out."],
+          note: "Deposit arrived — saved payout bank attached automatically",
+        });
+        return { credited, fee, payout, transfers: list.length, needsBank: false };
+      } catch (e) {
+        console.error("[cashout] saved bank attach failed", e);
+      }
+    }
+  }
 
   const terminal = ["paying", "paid", "completed", "failed", "cancelled"];
+  const needsBank = anyCredited && !hasBank && !terminal.includes(order.status);
   if (!terminal.includes(order.status)) {
     let next: string | null = null;
     let note = "";
-    if (allSettled && anyCredited) {
+    let wireStatus = "";
+    if (allSettled && anyCredited && hasBank) {
       next = "paying";
       note = `Deposits verified: $${credited.toFixed(2)} credited, payout $${payout.toFixed(2)}`;
+    } else if (needsBank) {
+      next = "confirming";
+      note = `NEEDS BANK: deposits credited ($${credited.toFixed(2)}) but the customer hasn't linked a payout bank`;
+      wireStatus = "needs_bank";
     } else if (list.some((r) => r.status === "confirming" || r.status === "credited")) {
       next = "confirming";
       note = "Deposit seen on chain, waiting for confirmations";
     }
-    if (next && next !== order.status) {
-      const history = Array.isArray(order.status_history) ? order.status_history : [];
+    const history = Array.isArray(order.status_history) ? (order.status_history as { note?: string }[]) : [];
+    const lastNote = history[history.length - 1]?.note ?? "";
+    if (next && (next !== order.status || (wireStatus && !lastNote.startsWith("NEEDS BANK")))) {
       await admin
         .from("crypto_transactions")
         .update({
           status: next as never,
-          status_history: [...history, { status: next, at: new Date().toISOString(), by: "deposit-verifier", note }],
+          status_history: [...history, { status: next, at: new Date().toISOString(), by: "deposit-verifier", note }] as never,
         })
         .eq("id", orderId);
       if (order.source === "beekeeper" && order.external_reference) {
-        await notifyBeekeeperStatus({ reference: order.external_reference, status: next, detail: note, payout_usd: payout });
+        const site = (process.env["SITE_URL"] ?? "https://vector-pay.com").replace(/\/$/, "");
+        await notifyBeekeeperStatus({
+          reference: order.external_reference,
+          status: wireStatus || next,
+          detail: note,
+          payout_usd: payout,
+          ...(wireStatus ? { checkout_url: `${site}/checkout?reference=${encodeURIComponent(order.external_reference)}` } : {}),
+        });
       }
     }
   }
-  return { credited, fee, payout, transfers: list.length };
+  return { credited, fee, payout, transfers: list.length, needsBank };
 }
 
 /** Signed status update to Beekeeper's listener (x-beekeeper-signature: sha256=<hex>). */
-export async function notifyBeekeeperStatus(body: { reference: string; status: string; detail?: string; payout_usd?: number }) {
+export async function notifyBeekeeperStatus(body: { reference: string; status: string; detail?: string; payout_usd?: number; checkout_url?: string }) {
   const url = process.env["BEEKEEPER_STATUS_URL"]?.trim();
   const secret = (process.env["BEEKEEPER_WEBHOOK_SECRET"] ?? process.env["BEEKEEPER_WEBHOOK"])?.trim();
   if (!url || !secret) return;

@@ -344,12 +344,26 @@ export function createWalletHandoffHandler(
         accountRef ? `&account_ref=${encodeURIComponent(accountRef)}` : ""
       }`;
 
+    // Cash-outs: tell the wallet up front whether we already hold this
+    // customer's payout bank, so it can show "Send to Chase ••1234" and only
+    // release the customer's coins once a bank is on file.
+    const payoutBank =
+      direction === "cashout"
+        ? await (async () => {
+            const { findSavedBank, viewOf } = await import("@/lib/plaid/saved-banks.server");
+            return viewOf(await findSavedBank(client.id, accountRef));
+          })()
+        : null;
+    const bankInfo =
+      direction === "cashout" ? { payout_bank: payoutBank, bank_required: !payoutBank } : {};
+
     if (existing) {
       const row = existing as OrderRow;
       return json(
         {
           order: serializeOrder(row),
           checkout_url: checkoutUrl(row.id),
+          ...bankInfo,
           idempotent: true,
         },
         200,
@@ -426,7 +440,7 @@ export function createWalletHandoffHandler(
     }
 
     return json(
-      { order: serializeOrder(created), checkout_url: checkoutUrl(created.id) },
+      { order: serializeOrder(created), checkout_url: checkoutUrl(created.id), ...bankInfo },
       201,
     );
   };

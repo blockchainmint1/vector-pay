@@ -132,12 +132,13 @@ function toOrder(row: Row): CheckoutOrder {
     bank,
     gateChecks: checks,
     onchainTxid: str(row['onchain_txid']),
+    savedBank: null,
     createdAt: String(row['created_at'] ?? new Date().toISOString()),
   };
 }
 
 const SELECT =
-  "id, direction, status, merchant_name, merchant_email, payload, asset, chain, asset_amount, usd_amount, fee_usd, external_reference, account_ref, destination_address, deposit_address, onchain_txid, bank_summary, gate_checks, created_at, sealed_bank, status_history";
+  "id, direction, status, merchant_name, merchant_email, payload, asset, chain, asset_amount, usd_amount, fee_usd, external_reference, account_ref, destination_address, deposit_address, onchain_txid, bank_summary, gate_checks, created_at, sealed_bank, status_history, api_client_id";
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -161,7 +162,13 @@ async function loadRow(reference: string): Promise<Row> {
 }
 
 export async function getOrder(reference: string): Promise<CheckoutOrder> {
-  return toOrder(await loadRow(reference));
+  const row = await loadRow(reference);
+  const order = toOrder(row);
+  if (order.direction === "cashout" && !row['sealed_bank']) {
+    const { findSavedBank, viewOf } = await import("./saved-banks.server");
+    order.savedBank = viewOf(await findSavedBank(str(row['api_client_id']), str(row['account_ref'])));
+  }
+  return order;
 }
 
 type TxStatus = Database["public"]["Enums"]["crypto_tx_status"];
@@ -426,15 +433,66 @@ export async function authorizePayout(input: {
   acceptedDisclaimers: string[];
 }): Promise<AuthorizeResult> {
   const row = await loadRow(input.reference);
-  const order = toOrder(row);
-  if (order.direction !== "cashout") throw new Error("This order isn't a payout.");
-
   let bank: SealedBank;
   try {
     bank = unseal<SealedBank>(input.sealedRef);
   } catch {
     throw new Error("Your bank link expired. Please link the account again.");
   }
+  const result = await payoutWithBank(row, bank, input.acceptedDisclaimers, "Payout bank verified");
+  // Remember this account so the customer's next cash-out skips Plaid.
+  const clientId = str(row['api_client_id']);
+  const accountRef = str(row['account_ref']);
+  if (clientId && accountRef) {
+    const { saveBank } = await import("./saved-banks.server");
+    await saveBank({
+      apiClientId: clientId,
+      accountRef,
+      institution: bank.institution,
+      mask: bank.mask,
+      subtype: bank.subtype,
+      routingLast4: bank.routing.slice(-4),
+      holderNames: bank.holderNames,
+      sealedBank: seal(bank),
+    });
+  }
+  return result;
+}
+
+/** Customer confirms "send to my saved account ending in ZZZ" — no Plaid round-trip. */
+export async function authorizeSavedPayout(input: {
+  reference: string;
+  acceptedDisclaimers: string[];
+  note?: string;
+}): Promise<AuthorizeResult> {
+  const row = await loadRow(input.reference);
+  const { findSavedBank, touchSavedBank } = await import("./saved-banks.server");
+  const saved = await findSavedBank(str(row['api_client_id']), str(row['account_ref']));
+  if (!saved) throw new Error("We don't have a saved payout account for you. Please connect your bank.");
+  const bank = unseal<SealedBank>(saved.sealed_bank);
+  const result = await payoutWithBank(
+    row,
+    bank,
+    input.acceptedDisclaimers,
+    input.note ?? "Saved payout bank confirmed",
+  );
+  await touchSavedBank(saved.id);
+  return result;
+}
+
+async function payoutWithBank(
+  row: Row,
+  bank: SealedBank,
+  acceptedDisclaimers: string[],
+  note: string,
+): Promise<AuthorizeResult> {
+  const order = toOrder(row);
+  if (order.direction !== "cashout") throw new Error("This order isn't a payout.");
+  if (["paying", "paid", "completed"].includes(order.status) && row['sealed_bank']) {
+    return { order, checks: order.gateChecks, riskDecision: "unavailable" };
+  }
+  const input = { acceptedDisclaimers };
+
 
   const chain = (order.chain ?? order.asset ?? "").toLowerCase();
   const address = depositAddresses()[chain];
@@ -495,11 +553,14 @@ export async function authorizePayout(input: {
     throw new Error(failed.map((f) => f.detail).join(" "));
   }
 
+  // Never move an order backwards: if deposits already arrived, keep its status
+  // and let the deposit verifier advance it to "paying" now that a bank exists.
+  const keepStatus = order.status === "confirming" ? "confirming" : "awaiting_deposit";
   await appendStatus(
     order.id,
     row['status_history'],
-    "awaiting_deposit",
-    "Payout bank verified — awaiting customer deposit",
+    keepStatus,
+    `${note} — ${keepStatus === "confirming" ? "deposit already received" : "awaiting customer deposit"}`,
     {
       gate_checks: checks,
       bank_summary: bankSummary,
@@ -524,6 +585,13 @@ export async function authorizePayout(input: {
       accepted_disclaimers: input.acceptedDisclaimers,
     },
   );
+
+  try {
+    const { verifyCashoutOrder } = await import("@/lib/cashout/verify.server");
+    await verifyCashoutOrder(order.id);
+  } catch (e) {
+    console.error("[cashout] re-verify after bank link failed", e);
+  }
 
   const updated = await getOrder(order.reference);
   return { order: updated, checks, riskDecision: "unavailable" };

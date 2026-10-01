@@ -393,6 +393,62 @@ export type Database = {
         }
         Relationships: []
       }
+      saved_payout_banks: {
+        Row: {
+          account_ref: string
+          api_client_id: string
+          created_at: string
+          holder_names: string[]
+          id: string
+          institution: string | null
+          last_used_at: string | null
+          mask: string
+          revoked_at: string | null
+          routing_last4: string | null
+          sealed_bank: string
+          subtype: string | null
+          updated_at: string
+        }
+        Insert: {
+          account_ref: string
+          api_client_id: string
+          created_at?: string
+          holder_names?: string[]
+          id?: string
+          institution?: string | null
+          last_used_at?: string | null
+          mask: string
+          revoked_at?: string | null
+          routing_last4?: string | null
+          sealed_bank: string
+          subtype?: string | null
+          updated_at?: string
+        }
+        Update: {
+          account_ref?: string
+          api_client_id?: string
+          created_at?: string
+          holder_names?: string[]
+          id?: string
+          institution?: string | null
+          last_used_at?: string | null
+          mask?: string
+          revoked_at?: string | null
+          routing_last4?: string | null
+          sealed_bank?: string
+          subtype?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_payout_banks_api_client_id_fkey"
+            columns: ["api_client_id"]
+            isOneToOne: false
+            referencedRelation: "api_clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string

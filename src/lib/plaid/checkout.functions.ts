@@ -60,6 +60,17 @@ export const authorizeCheckout = createServerFn({ method: "POST" })
     return order.direction === "cashout" ? authorizePayout(input) : authorizeDebit(input);
   });
 
+export const authorizeSavedCheckout = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) =>
+    referenceSchema
+      .extend({ acceptedDisclaimers: z.array(z.string().max(600)).min(1).max(40) })
+      .parse(data),
+  )
+  .handler(async ({ data }): Promise<AuthorizeResult> => {
+    const { authorizeSavedPayout } = await import("./checkout.server");
+    return authorizeSavedPayout(data);
+  });
+
 export const reportCheckoutDeposit = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) =>
     referenceSchema.extend({ txid: z.string().trim().min(8).max(200) }).parse(data),

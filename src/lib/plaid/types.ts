@@ -55,6 +55,8 @@ export interface CheckoutOrder {
   } | null;
   gateChecks: GateCheck[];
   onchainTxid: string | null;
+  /** Payout bank remembered from this customer's earlier cash-out (masked only). */
+  savedBank: { institution: string | null; mask: string; subtype: string | null } | null;
   createdAt: string;
 }
 
