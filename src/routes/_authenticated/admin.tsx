@@ -1,4 +1,4 @@
-import { getDepositAddresses, listCashoutTransfers, recheckCashoutDeposits } from "@/lib/cashout/cashout.functions";
+import { getDepositAddresses, getTreasuryReport, listCashoutTransfers, recheckCashoutDeposits } from "@/lib/cashout/cashout.functions";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -469,6 +469,7 @@ function AdminPage() {
           </div>
         </div>
 
+        <TreasuryPanel />
         <DepositAddressesPanel />
         <AchOperations />
 
@@ -503,6 +504,109 @@ const HIDDEN_PAYLOAD_KEYS = new Set([
 ]);
 
 type GateCheck = { id?: string; label?: string; status?: string; detail?: string };
+
+const CHAIN_NAMES: Record<string, string> = { eth: "Ethereum", base: "Base", bsc: "BNB Chain", tron: "TRON", txc: "TEXITcoin" };
+const fmt = (n: number | null | undefined, d = 2) => (n == null ? "—" : n.toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d }));
+
+/** Treasury wallets: live on-chain balance vs. what the ledger credited. */
+function TreasuryPanel() {
+  const get = useServerFn(getTreasuryReport);
+  const q = useQuery({ queryKey: ["treasury"], queryFn: () => get(), staleTime: 60_000 });
+  const d = q.data;
+  const tokens = d?.recon.filter((r) => !r.gas) ?? [];
+  const gas = d?.recon.filter((r) => r.gas) ?? [];
+  const totalOnchain = tokens.reduce((s, r) => s + (r.onchain ?? 0), 0);
+  const totalCredited = tokens.reduce((s, r) => s + r.credited, 0);
+  const problems = tokens.filter((r) => r.state === "short" || r.state === "unknown").length;
+  const badge = (s: string) =>
+    s === "ok" ? "bg-accent/15 text-accent" : s === "extra" ? "bg-muted text-foreground" : "bg-destructive/15 text-destructive";
+  const label = (s: string) => (s === "ok" ? "Matches" : s === "extra" ? "Extra on chain" : s === "short" ? "SHORT" : "Couldn't read");
+  return (
+    <section className="mt-8 rounded-lg border border-border p-4 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="font-medium text-foreground">Treasury wallets &amp; reconciliation</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Live blockchain balance of each receiving wallet compared with the coins we've credited to cash-outs.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void q.refetch()}
+          disabled={q.isFetching}
+          className="rounded-md border border-input px-3 py-1 text-xs text-foreground hover:border-accent disabled:opacity-50"
+        >
+          {q.isFetching ? "Checking chains…" : "Refresh balances"}
+        </button>
+      </div>
+      {q.error ? <p className="mt-3 text-xs text-destructive">{(q.error as Error).message}</p> : null}
+      {d ? (
+        <>
+          <div className="mt-3 grid gap-2 sm:grid-cols-4">
+            <Stat k="Stablecoins on chain" v={`$${fmt(totalOnchain)}`} />
+            <Stat k="Credited to cash-outs" v={`$${fmt(totalCredited)}`} />
+            <Stat k={`Payouts still owed (${d.ordersOwed})`} v={`$${fmt(d.payoutsOwedUsd)}`} />
+            <Stat k="Status" v={problems ? `${problems} need attention` : "All good to go"} bad={problems > 0} />
+          </div>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead className="text-left text-muted-foreground">
+                <tr>
+                  <th className="py-1 pr-3">Network</th>
+                  <th className="py-1 pr-3">Coin</th>
+                  <th className="py-1 pr-3 text-right">On chain</th>
+                  <th className="py-1 pr-3 text-right">Credited</th>
+                  <th className="py-1 pr-3 text-right">Arriving</th>
+                  <th className="py-1 pr-3 text-right">Difference</th>
+                  <th className="py-1">Check</th>
+                </tr>
+              </thead>
+              <tbody>
+                {tokens.map((r) => (
+                  <tr key={`${r.chain}-${r.asset}`} className="border-t border-border text-foreground">
+                    <td className="py-1 pr-3">{CHAIN_NAMES[r.chain] ?? r.chain}</td>
+                    <td className="py-1 pr-3">{r.asset}</td>
+                    <td className="py-1 pr-3 text-right">{fmt(r.onchain)}</td>
+                    <td className="py-1 pr-3 text-right">{fmt(r.credited)}</td>
+                    <td className="py-1 pr-3 text-right">{fmt(r.pending)}</td>
+                    <td className="py-1 pr-3 text-right">{fmt(r.difference)}</td>
+                    <td className="py-1">
+                      <span className={`rounded px-1.5 py-0.5 ${badge(r.state)}`} title={r.error}>{label(r.state)}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Gas for moving funds:{" "}
+            {gas.map((g) => `${CHAIN_NAMES[g.chain]} ${fmt(g.onchain, 4)} ${g.asset}`).join(" · ") || "—"}
+          </p>
+          <dl className="mt-2 space-y-1 text-xs">
+            {Object.entries(d.addresses).map(([k, v]) => (
+              <Row key={k} k={CHAIN_NAMES[k] ?? k} v={v} />
+            ))}
+          </dl>
+          <p className="mt-2 text-xs text-muted-foreground">
+            "SHORT" means the wallet holds less than we credited — coins left the wallet or a credit is wrong. "Extra on chain"
+            is money that arrived without a matching cash-out (or wasn't moved out yet). Checked {new Date(d.checkedAt).toLocaleString()}.
+          </p>
+        </>
+      ) : q.isLoading ? (
+        <p className="mt-3 text-xs text-muted-foreground">Checking chains…</p>
+      ) : null}
+    </section>
+  );
+}
+
+function Stat({ k, v, bad }: { k: string; v: string; bad?: boolean }) {
+  return (
+    <div className="rounded-md bg-muted p-2">
+      <div className="text-xs text-muted-foreground">{k}</div>
+      <div className={`font-medium ${bad ? "text-destructive" : "text-foreground"}`}>{v}</div>
+    </div>
+  );
+}
 
 /** Shared receiving addresses (from the SEED secret) to paste into Beekeeper. */
 function DepositAddressesPanel() {

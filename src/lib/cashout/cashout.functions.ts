@@ -39,3 +39,13 @@ export const getDepositAddresses = createServerFn({ method: "GET" })
     const { allDepositAddresses } = await import("./deposit-addresses.server");
     return { addresses: allDepositAddresses() };
   });
+
+/** Live treasury balances reconciled against credited deposits. */
+export const getTreasuryReport = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { treasuryReport } = await import("./treasury.server");
+    return JSON.parse(JSON.stringify(await treasuryReport(supabaseAdmin))) as Awaited<ReturnType<typeof treasuryReport>>;
+  });
