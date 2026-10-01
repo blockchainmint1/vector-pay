@@ -430,6 +430,13 @@ export function createWalletHandoffHandler(
       const { emailOrderUpdate } = await import("@/lib/email-templates/order-emails.server");
       await emailOrderUpdate(created.id, "pending");
     }
+    if (direction === "cashout") {
+      const { alertNewCashout } = await import("@/lib/alerts/telegram.server");
+      await alertNewCashout({
+        reference, source, name: customerName, email: customerEmail, asset,
+        assetAmount, chain: body.chain ?? body.network ?? asset, usd: usdAmount, fee: feeUsd,
+      });
+    }
 
     // Cash-outs: record each signed transfer and try to verify it on chain right away.
     const transfers = (body as { transfers?: unknown }).transfers;
