@@ -11,7 +11,7 @@ export type CustomerProfile = {
   fullName: string;
   email: string;
   addressLine1: string;
-  addressLine2?: string | null;
+  addressLine2?: string | null | undefined;
   city: string;
   state: string;
   postalCode: string;
