@@ -15,6 +15,13 @@
       "when": 1790855951197,
       "tag": "0001_saved_payout_banks",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790856509092,
+      "tag": "0002_saved_payout_banks_email",
+      "breakpoints": true
     }
   ]
 }
