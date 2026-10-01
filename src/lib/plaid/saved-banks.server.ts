@@ -25,9 +25,20 @@ export async function findSavedBank(
   accountRef: string | null,
   email: string | null,
 ) {
-  const wanted = normEmail(email);
-  if (!apiClientId || !accountRef || !wanted) return null;
+  if (!apiClientId || !accountRef) return null;
   const db = await admin();
+  let wanted = normEmail(email);
+  if (!wanted) {
+    // Wallets no longer send an email — use the customer's confirmed email on file.
+    const { data: c } = await db
+      .from("wallet_customers")
+      .select("email, email_verified_at")
+      .eq("api_client_id", apiClientId)
+      .eq("account_ref", accountRef)
+      .maybeSingle();
+    wanted = c?.email_verified_at ? normEmail(c.email) : null;
+  }
+  if (!wanted) return null;
   const { data } = await db
     .from("saved_payout_banks")
     .select("id, institution, mask, subtype, routing_last4, holder_names, sealed_bank, customer_email")

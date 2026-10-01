@@ -1,4 +1,5 @@
 import { template as orderUpdate } from './order-update'
+import { template as checkoutCode } from './checkout-code'
 import type { ComponentType } from 'react'
 
 export interface TemplateEntry {
@@ -20,6 +21,7 @@ export interface TemplateEntry {
  */
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'order-update': orderUpdate,
+  'checkout-code': checkoutCode,
   // Add templates here as they are created, e.g.:
   // 'welcome': welcomeTemplate,
 }
