@@ -203,9 +203,14 @@ export async function authenticateSignedPartner(
   const expected = createHmac("sha256", secret).update(rawBody).digest("hex");
   if (!safeEqualHex(provided.toLowerCase(), expected)) return null;
 
-  const partnerName =
-    request.headers.get("x-partner-name")?.trim() ||
-    (secretEnvNames?.some((n) => n.includes("CRYPTOPOP")) ? "CryptoPop Wallet" : "Beekeeper Wallet");
+  const headerName = request.headers.get("x-partner-name")?.trim() ?? "";
+  const isCryptopop = secretEnvNames?.some((n) => n.includes("CRYPTOPOP")) || /cryptopop/i.test(headerName);
+  // Normalize wallet names so "BeeKeeper" and "Beekeeper Wallet" map to one partner.
+  const partnerName = /beekeeper/i.test(headerName)
+    ? "Beekeeper Wallet"
+    : isCryptopop
+      ? "CryptoPop Wallet"
+      : headerName || "Beekeeper Wallet";
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   const { data: existing } = await supabaseAdmin
@@ -407,6 +412,19 @@ export function createWalletHandoffHandler(
     if (error) return json({ error: "create_failed", message: error.message }, 500);
 
     const created = row as OrderRow;
+
+    // Cash-outs: record each signed transfer and try to verify it on chain right away.
+    const transfers = (body as { transfers?: unknown }).transfers;
+    if (direction === "cashout" && Array.isArray(transfers) && transfers.length) {
+      try {
+        const { recordTransfers, verifyCashoutOrder } = await import("@/lib/cashout/verify.server");
+        await recordTransfers(supabaseAdmin, created.id, transfers.slice(0, 50) as never);
+        await verifyCashoutOrder(created.id);
+      } catch (e) {
+        console.error("[cashout] transfer verification failed", e);
+      }
+    }
+
     return json(
       { order: serializeOrder(created), checkout_url: checkoutUrl(created.id) },
       201,

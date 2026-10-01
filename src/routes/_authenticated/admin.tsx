@@ -1,3 +1,4 @@
+import { listCashoutTransfers, recheckCashoutDeposits } from "@/lib/cashout/cashout.functions";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -497,6 +498,81 @@ const HIDDEN_PAYLOAD_KEYS = new Set([
 
 type GateCheck = { id?: string; label?: string; status?: string; detail?: string };
 
+/** Signed crypto deposits attached to a cash-out, with per-check results. */
+function CashoutDeposits({ id }: { id: string }) {
+  const list = useServerFn(listCashoutTransfers);
+  const recheck = useServerFn(recheckCashoutDeposits);
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["cashout-transfers", id], queryFn: () => list({ data: { id } }) });
+  const m = useMutation({
+    mutationFn: () => recheck({ data: { id } }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["cashout-transfers", id] });
+      void qc.invalidateQueries();
+    },
+  });
+  const rows = q.data?.rows ?? [];
+  const credited = rows.reduce((s, r) => s + Number(r['credited_amount'] ?? 0), 0);
+  return (
+    <section>
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-medium text-foreground">Deposits ({rows.length})</p>
+        <button
+          type="button"
+          onClick={() => m.mutate()}
+          disabled={m.isPending}
+          className="rounded-md border border-input px-2 py-1 text-xs text-foreground hover:border-accent disabled:opacity-50"
+        >
+          {m.isPending ? "Checking…" : "Re-check chain"}
+        </button>
+      </div>
+      {m.data ? (
+        <p className="mt-1 text-muted-foreground">
+          Credited ${m.data.credited.toFixed(2)} · fee ${m.data.fee.toFixed(2)} · payout due{" "}
+          <span className="text-foreground">${m.data.payout.toFixed(2)}</span>
+        </p>
+      ) : (
+        <p className="mt-1 text-muted-foreground">Credited on chain: {credited.toFixed(2)}</p>
+      )}
+      {m.error ? <p className="mt-1 text-destructive">{(m.error as Error).message}</p> : null}
+      {rows.length === 0 && !q.isLoading ? (
+        <p className="mt-1 text-muted-foreground">No signed transfers on this order.</p>
+      ) : null}
+      <ul className="mt-2 space-y-2">
+        {rows.map((r) => {
+          const cs = Array.isArray(r['checks']) ? (r['checks'] as GateCheck[]) : [];
+          return (
+            <li key={String(r['id'])} className="rounded-md border border-border p-2">
+              <p className="text-foreground">
+                {String(r['asset'])} on {String(r['chain'])} ·{" "}
+                <span className={r['status'] === "credited" ? "text-accent" : r['status'] === "rejected" ? "text-destructive" : "text-gold"}>
+                  {String(r['status'])}
+                </span>{" "}
+                · credited {Number(r['credited_amount'] ?? 0)} (wallet said ${String(r['claimed_usd'] ?? "—")})
+              </p>
+              <p className="break-all text-muted-foreground">from {String(r['from_address'] ?? "—")}</p>
+              <p className="break-all text-muted-foreground">txid {String(r['txid'] ?? "— (TSD claim)")}</p>
+              <ul className="mt-1 space-y-0.5">
+                {cs.filter((c) => c.id !== "txids_in_proof").map((c, i) => (
+                  <li key={c.id ?? i} className="flex gap-2">
+                    <span className={c.status === "pass" ? "text-accent" : c.status === "warn" ? "text-gold" : "text-destructive"}>
+                      {c.status === "pass" ? "✓" : c.status === "warn" ? "!" : "✕"}
+                    </span>
+                    <span className="text-foreground">
+                      {c.label}
+                      {c.detail ? <span className="block break-all text-muted-foreground">{c.detail}</span> : null}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 /** Bank/ACH verification data, wallet payload, and the on-chain fulfillment step. */
 function OrderDetails({
   row,
@@ -561,6 +637,8 @@ function OrderDetails({
           )}
           <RevealAch id={String(row['id'])} hasBank={Boolean(row['bank_summary'])} />
         </section>
+
+        {direction === "cashout" ? <CashoutDeposits id={String(row['id'])} /> : null}
 
         {checks.length > 0 ? (
           <section>
