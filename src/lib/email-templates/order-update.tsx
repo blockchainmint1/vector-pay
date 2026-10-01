@@ -78,7 +78,7 @@ const OrderUpdate = ({
 
 export const template = {
   component: OrderUpdate,
-  subject: (d: Record<string, any>) => `${d.headline ?? 'Order update'}${d.reference ? ` · ${d.reference}` : ''}`,
+  subject: (d: Record<string, any>) => `${d['headline'] ?? 'Order update'}${d['reference'] ? ` · ${d['reference']}` : ''}`,
   displayName: 'Order update',
   previewData: {
     name: 'Jane', direction: 'cashout', headline: 'Your payout is on the way',
