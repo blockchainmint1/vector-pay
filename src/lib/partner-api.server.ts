@@ -351,7 +351,7 @@ export function createWalletHandoffHandler(
       direction === "cashout"
         ? await (async () => {
             const { findSavedBank, viewOf } = await import("@/lib/plaid/saved-banks.server");
-            return viewOf(await findSavedBank(client.id, accountRef));
+            return viewOf(await findSavedBank(client.id, accountRef, customerEmail));
           })()
         : null;
     const bankInfo =

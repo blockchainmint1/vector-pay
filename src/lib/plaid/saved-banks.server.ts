@@ -14,17 +14,29 @@ async function admin() {
   return supabaseAdmin;
 }
 
-export async function findSavedBank(apiClientId: string | null, accountRef: string | null) {
-  if (!apiClientId || !accountRef) return null;
+const normEmail = (e: string | null | undefined) => (e ?? "").trim().toLowerCase() || null;
+
+/**
+ * A saved bank is reused only when BOTH the wallet's customer ID and the
+ * order's email match what was on file when the bank was verified.
+ */
+export async function findSavedBank(
+  apiClientId: string | null,
+  accountRef: string | null,
+  email: string | null,
+) {
+  const wanted = normEmail(email);
+  if (!apiClientId || !accountRef || !wanted) return null;
   const db = await admin();
   const { data } = await db
     .from("saved_payout_banks")
-    .select("id, institution, mask, subtype, routing_last4, holder_names, sealed_bank")
+    .select("id, institution, mask, subtype, routing_last4, holder_names, sealed_bank, customer_email")
     .eq("api_client_id", apiClientId)
     .eq("account_ref", accountRef)
     .is("revoked_at", null)
     .maybeSingle();
-  return data ?? null;
+  if (!data || normEmail(data.customer_email) !== wanted) return null;
+  return data;
 }
 
 export function viewOf(row: { institution: string | null; mask: string; subtype: string | null } | null): SavedBankView | null {
@@ -40,6 +52,7 @@ export async function saveBank(input: {
   routingLast4: string;
   holderNames: string[];
   sealedBank: string;
+  email: string | null;
 }) {
   const db = await admin();
   await db.from("saved_payout_banks").upsert(
@@ -52,6 +65,7 @@ export async function saveBank(input: {
       routing_last4: input.routingLast4,
       holder_names: input.holderNames,
       sealed_bank: input.sealedBank,
+      customer_email: normEmail(input.email),
       last_used_at: new Date().toISOString(),
       revoked_at: null,
     },
