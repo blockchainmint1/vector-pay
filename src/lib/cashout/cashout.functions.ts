@@ -1,0 +1,32 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { z } from "zod";
+
+const idSchema = z.object({ id: z.string().uuid() });
+
+async function assertAdmin(context: { supabase: any; userId: string }) {
+  const { data } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+  if (!data) throw new Error("Forbidden");
+}
+
+export const listCashoutTransfers = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => idSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: rows, error } = await context.supabase
+      .from("cashout_transfers")
+      .select("id, chain, asset, from_address, to_address, txid, claimed_usd, claimed_amount, checks, credited_amount, status, verified_at")
+      .eq("transaction_id", data.id)
+      .order("created_at");
+    if (error) throw new Error(error.message);
+    return { rows: (rows ?? []) as Array<Record<string, unknown>> };
+  });
+
+export const recheckCashoutDeposits = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => idSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const { verifyCashoutOrder } = await import("./verify.server");
+    return verifyCashoutOrder(data.id);
+  });
