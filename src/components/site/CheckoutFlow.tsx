@@ -149,7 +149,7 @@ export function CheckoutFlow({ reference }: { reference: string | null }) {
       });
       setOrder(result.order);
       setChecks(result.checks);
-      setPhase(result.order.direction === "cashout" ? "done" : "done");
+      setPhase("done");
     } catch (e) {
       setError(e instanceof Error ? e.message : "We couldn't authorize this order.");
     } finally {
@@ -168,7 +168,7 @@ export function CheckoutFlow({ reference }: { reference: string | null }) {
       setOrder(result.order);
       setChecks(result.checks);
       const s = result.order.status;
-      setPhase(s ? "done" : "done");
+      setPhase("done");
     } catch (e) {
       setError(e instanceof Error ? e.message : "We couldn't use your saved account.");
     } finally {
