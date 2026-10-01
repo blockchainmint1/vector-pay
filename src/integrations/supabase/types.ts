@@ -124,6 +124,74 @@ export type Database = {
         }
         Relationships: []
       }
+      cashout_transfers: {
+        Row: {
+          asset: string
+          chain: string
+          checks: Json
+          claimed_amount: number | null
+          claimed_usd: number | null
+          created_at: string
+          credited_amount: number
+          from_address: string | null
+          id: string
+          proof_message: string | null
+          proof_signature: string | null
+          status: string
+          to_address: string | null
+          transaction_id: string
+          txid: string | null
+          updated_at: string
+          verified_at: string | null
+        }
+        Insert: {
+          asset: string
+          chain: string
+          checks?: Json
+          claimed_amount?: number | null
+          claimed_usd?: number | null
+          created_at?: string
+          credited_amount?: number
+          from_address?: string | null
+          id?: string
+          proof_message?: string | null
+          proof_signature?: string | null
+          status?: string
+          to_address?: string | null
+          transaction_id: string
+          txid?: string | null
+          updated_at?: string
+          verified_at?: string | null
+        }
+        Update: {
+          asset?: string
+          chain?: string
+          checks?: Json
+          claimed_amount?: number | null
+          claimed_usd?: number | null
+          created_at?: string
+          credited_amount?: number
+          from_address?: string | null
+          id?: string
+          proof_message?: string | null
+          proof_signature?: string | null
+          status?: string
+          to_address?: string | null
+          transaction_id?: string
+          txid?: string | null
+          updated_at?: string
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cashout_transfers_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "crypto_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contact_submissions: {
         Row: {
           business_name: string | null
