@@ -19,7 +19,7 @@ export const listCashoutTransfers = createServerFn({ method: "GET" })
       .eq("transaction_id", data.id)
       .order("created_at");
     if (error) throw new Error(error.message);
-    return { rows: (rows ?? []) as Array<Record<string, unknown>> };
+    return { rows: JSON.parse(JSON.stringify(rows ?? [])) as Array<Record<string, string | number | null | Array<Record<string, string>>>> };
   });
 
 export const recheckCashoutDeposits = createServerFn({ method: "POST" })

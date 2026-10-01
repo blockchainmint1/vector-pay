@@ -287,7 +287,7 @@ type Admin = Awaited<typeof import("@/integrations/supabase/client.server")>["su
 
 /** Turns the webhook's transfers[] into one row per txid (or one claim row for TSD with no txids). */
 export async function recordTransfers(admin: Admin, orderId: string, transfers: IncomingTransfer[]) {
-  const rows = transfers.flatMap((t) => {
+  const rows = transfers.flatMap((t): Array<Record<string, unknown> & { txid: string | null }> => {
     const base = {
       transaction_id: orderId,
       chain: String(t.chain ?? "").toLowerCase(),
