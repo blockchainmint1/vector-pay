@@ -132,12 +132,13 @@ function toOrder(row: Row): CheckoutOrder {
     bank,
     gateChecks: checks,
     onchainTxid: str(row['onchain_txid']),
+    savedBank: null,
     createdAt: String(row['created_at'] ?? new Date().toISOString()),
   };
 }
 
 const SELECT =
-  "id, direction, status, merchant_name, merchant_email, payload, asset, chain, asset_amount, usd_amount, fee_usd, external_reference, account_ref, destination_address, deposit_address, onchain_txid, bank_summary, gate_checks, created_at, sealed_bank, status_history";
+  "id, direction, status, merchant_name, merchant_email, payload, asset, chain, asset_amount, usd_amount, fee_usd, external_reference, account_ref, destination_address, deposit_address, onchain_txid, bank_summary, gate_checks, created_at, sealed_bank, status_history, api_client_id";
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -161,7 +162,13 @@ async function loadRow(reference: string): Promise<Row> {
 }
 
 export async function getOrder(reference: string): Promise<CheckoutOrder> {
-  return toOrder(await loadRow(reference));
+  const row = await loadRow(reference);
+  const order = toOrder(row);
+  if (order.direction === "cashout" && !row['sealed_bank']) {
+    const { findSavedBank, viewOf } = await import("./saved-banks.server");
+    order.savedBank = viewOf(await findSavedBank(str(row['api_client_id']), str(row['account_ref'])));
+  }
+  return order;
 }
 
 type TxStatus = Database["public"]["Enums"]["crypto_tx_status"];
