@@ -124,7 +124,7 @@ function Onboard({ step, children }: { step: number; children: React.ReactNode }
       <ol className="flex gap-2">
         {steps.map((s, i) => (
           <li key={s} className={`flex-1 rounded-md border px-3 py-2 text-xs font-medium ${i + 1 === step ? "border-accent text-foreground" : i + 1 < step ? "border-border text-muted-foreground" : "border-border text-muted-foreground"}`}>
-            {i + 1 < step && <span aria-label="done" className="mr-1.5 font-bold text-emerald-600">✓</span>}
+            {i + 1 < step && <span aria-label="done" className="mr-1.5 font-bold text-accent">✓</span>}
             {i + 1}. {s}
           </li>
         ))}
