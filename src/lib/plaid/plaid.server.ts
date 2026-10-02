@@ -140,15 +140,23 @@ export async function createLinkToken(
     // identity is fetched separately and degrades on its own; requesting it in
     // Link fails outright when the account isn't entitled to it.
     .filter((p) => p && p !== "identity");
-  try {
-    return await plaid<{ link_token: string; expiration: string }>("/link/token/create", {
-      ...base,
-      ...(optional.length ? { optional_products: optional } : {}),
-    });
-  } catch (e) {
-    if (!optional.length || !(e instanceof Error)) throw e;
-    return plaid<{ link_token: string; expiration: string }>("/link/token/create", base);
+  // Fallbacks: drop optional products, then drop a redirect_uri that isn't
+  // registered in the Plaid dashboard (only OAuth banks need it).
+  const { redirect_uri: _r, ...noRedirect } = base as typeof base & { redirect_uri?: string };
+  const attempts: Record<string, unknown>[] = [
+    ...(optional.length ? [{ ...base, optional_products: optional }] : []),
+    base,
+    ...(redirectUri ? [noRedirect] : []),
+  ];
+  let last: unknown;
+  for (const body of attempts) {
+    try {
+      return await plaid<{ link_token: string; expiration: string }>("/link/token/create", body);
+    } catch (e) {
+      last = e;
+    }
   }
+  throw last;
 }
 
 export function exchangePublicToken(publicToken: string) {
