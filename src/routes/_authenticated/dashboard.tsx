@@ -22,7 +22,7 @@ import {
 type Tab = "overview" | "activity" | "banks" | "wallets" | "profile";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  validateSearch: (s: Record<string, unknown>): { tab?: Tab } => ({
+  validateSearch: (s: Record<string, unknown>): { tab?: Tab | undefined } => ({
     tab: ["overview", "activity", "banks", "wallets", "profile"].includes(String(s["tab"])) ? (s["tab"] as Tab) : undefined,
   }),
   head: () => ({
