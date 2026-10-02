@@ -50,6 +50,9 @@ const STATUS_LABEL: Record<string, string> = {
   returned: "Bank returned", awaiting_deposit: "Waiting for coins", confirming: "Confirming on chain",
   paying: "Payout on its way", paid: "Paid", completed: "Complete", failed: "Failed", cancelled: "Cancelled",
 };
+const TRANSFER_LABEL: Record<string, string> = {
+  pending: "Waiting for coins", confirming: "Confirming on chain", credited: "Received", rejected: "Not accepted",
+};
 
 function Dashboard() {
   const { tab = "overview" } = Route.useSearch();
@@ -265,7 +268,30 @@ function OrderTable({ orders, loading }: { orders: Order[]; loading?: boolean })
               <p>Fee: <span className="text-foreground">{usd(o.feeUsd)}</span></p>
               <p>Bank: <span className="text-foreground">{o.bank ? `${o.bank.institution ?? "Bank"} •••• ${o.bank.mask}` : "—"}</span></p>
               <p>Wallet: <span className="text-foreground">{o.wallet}</span></p>
-              <p className="break-all">On-chain: <span className="text-foreground">{o.txid ?? "—"}</span></p>
+              <p className="break-all">Payout txid: <span className="text-foreground">{o.txid ?? "—"}</span></p>
+              {o.transfers.length > 0 && (
+                <div className="sm:col-span-2">
+                  <p className="mb-1">Transfers ({o.transfers.length})</p>
+                  <div className="overflow-x-auto rounded border border-border bg-background">
+                    <table className="w-full text-left">
+                      <thead className="text-muted-foreground">
+                        <tr><th className="px-2 py-1">Coin</th><th className="px-2 py-1">Amount</th><th className="px-2 py-1">From</th><th className="px-2 py-1">Transaction</th><th className="px-2 py-1">Status</th></tr>
+                      </thead>
+                      <tbody className="divide-y divide-border text-foreground">
+                        {o.transfers.map((t, i) => (
+                          <tr key={i}>
+                            <td className="px-2 py-1">{t.asset} <span className="text-muted-foreground">{t.chain.toUpperCase()}</span></td>
+                            <td className="px-2 py-1">{t.amount ?? "—"}{t.credited > 0 ? ` (credited ${t.credited})` : ""}</td>
+                            <td className="px-2 py-1 font-mono">{t.from ? `${t.from.slice(0, 6)}…${t.from.slice(-4)}` : "—"}</td>
+                            <td className="px-2 py-1 font-mono" title={t.txid ?? ""}>{t.txid ? `${t.txid.slice(0, 8)}…${t.txid.slice(-6)}` : "Not sent yet"}</td>
+                            <td className="px-2 py-1">{TRANSFER_LABEL[t.status] ?? t.status}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
               <div className="sm:col-span-2">
                 <p className="mb-1">Progress</p>
                 <ol className="space-y-0.5">
