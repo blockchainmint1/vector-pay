@@ -5,3 +5,6 @@
 - [x] Derive deposit addresses from SEED; show them in admin to paste into Beekeeper
 - [ ] Beekeeper: read `payout_bank`/`bank_required` from the order response; only release coins once a bank is on file; handle `needs_bank` status updates (send customer to checkout_url).
 - [ ] Live test: first cash-out links bank via Plaid; second cash-out shows "Send to account ending in …".
+
+- [ ] Beekeeper: build "Link VectorPay" scanner + call /api/public/beekeeper/link (blocked on Beekeeper)
+- [ ] Retire per-order checkout identity step once wallets link accounts
