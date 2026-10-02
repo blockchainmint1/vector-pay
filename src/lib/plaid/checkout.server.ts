@@ -139,7 +139,7 @@ function toOrder(row: Row): CheckoutOrder {
 }
 
 const SELECT =
-  "id, direction, status, merchant_name, merchant_email, payload, asset, chain, asset_amount, usd_amount, fee_usd, external_reference, account_ref, destination_address, deposit_address, onchain_txid, bank_summary, gate_checks, created_at, sealed_bank, status_history, api_client_id, customer_verified_at";
+  "id, direction, status, merchant_name, merchant_email, payload, asset, chain, asset_amount, usd_amount, fee_usd, external_reference, account_ref, destination_address, deposit_address, onchain_txid, bank_summary, gate_checks, created_at, sealed_bank, status_history, api_client_id, customer_verified_at, customer_user_id";
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
