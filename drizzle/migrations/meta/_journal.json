@@ -29,6 +29,13 @@
       "when": 1790883911743,
       "tag": "0003_wallet_customers",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790933029100,
+      "tag": "0004_customer_accounts",
+      "breakpoints": true
     }
   ]
 }

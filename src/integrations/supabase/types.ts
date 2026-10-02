@@ -287,6 +287,7 @@ export type Database = {
           chain: string | null
           created_at: string
           created_by: string | null
+          customer_user_id: string | null
           customer_verified_at: string | null
           deposit_address: string | null
           destination_address: string | null
@@ -327,6 +328,7 @@ export type Database = {
           chain?: string | null
           created_at?: string
           created_by?: string | null
+          customer_user_id?: string | null
           customer_verified_at?: string | null
           deposit_address?: string | null
           destination_address?: string | null
@@ -367,6 +369,7 @@ export type Database = {
           chain?: string | null
           created_at?: string
           created_by?: string | null
+          customer_user_id?: string | null
           customer_verified_at?: string | null
           deposit_address?: string | null
           destination_address?: string | null
@@ -416,6 +419,96 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      customer_banks: {
+        Row: {
+          created_at: string
+          holder_names: string[]
+          id: string
+          institution: string | null
+          is_default: boolean
+          last_used_at: string | null
+          mask: string
+          revoked_at: string | null
+          routing_last4: string | null
+          sealed_bank: string
+          subtype: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          holder_names?: string[]
+          id?: string
+          institution?: string | null
+          is_default?: boolean
+          last_used_at?: string | null
+          mask: string
+          revoked_at?: string | null
+          routing_last4?: string | null
+          sealed_bank: string
+          subtype?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          holder_names?: string[]
+          id?: string
+          institution?: string | null
+          is_default?: boolean
+          last_used_at?: string | null
+          mask?: string
+          revoked_at?: string | null
+          routing_last4?: string | null
+          sealed_bank?: string
+          subtype?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      customer_profiles: {
+        Row: {
+          address_line1: string
+          address_line2: string | null
+          city: string
+          country: string
+          created_at: string
+          email: string
+          full_name: string
+          postal_code: string
+          state: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address_line1: string
+          address_line2?: string | null
+          city: string
+          country?: string
+          created_at?: string
+          email: string
+          full_name: string
+          postal_code: string
+          state: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address_line1?: string
+          address_line2?: string | null
+          city?: string
+          country?: string
+          created_at?: string
+          email?: string
+          full_name?: string
+          postal_code?: string
+          state?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       fee_tiers: {
         Row: {
@@ -582,6 +675,82 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "wallet_customers_api_client_id_fkey"
+            columns: ["api_client_id"]
+            isOneToOne: false
+            referencedRelation: "api_clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wallet_link_codes: {
+        Row: {
+          attempts: number
+          code_hash: string
+          created_at: string
+          expires_at: string
+          id: string
+          link_id: string | null
+          used_at: string | null
+          user_id: string
+        }
+        Insert: {
+          attempts?: number
+          code_hash: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          link_id?: string | null
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          code_hash?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          link_id?: string | null
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_link_codes_link_id_fkey"
+            columns: ["link_id"]
+            isOneToOne: false
+            referencedRelation: "wallet_links"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wallet_links: {
+        Row: {
+          account_ref: string
+          api_client_id: string
+          id: string
+          linked_at: string
+          revoked_at: string | null
+          user_id: string
+        }
+        Insert: {
+          account_ref: string
+          api_client_id: string
+          id?: string
+          linked_at?: string
+          revoked_at?: string | null
+          user_id: string
+        }
+        Update: {
+          account_ref?: string
+          api_client_id?: string
+          id?: string
+          linked_at?: string
+          revoked_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_links_api_client_id_fkey"
             columns: ["api_client_id"]
             isOneToOne: false
             referencedRelation: "api_clients"
