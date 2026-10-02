@@ -175,6 +175,14 @@ export const listMyOrders = createServerFn({ method: "GET" })
       .eq("customer_user_id", context.userId)
       .order("occurred_at", { ascending: false })
       .limit(200);
+    const ids = (data ?? []).map((o) => o.id);
+    const { data: tr } = ids.length
+      ? await a
+          .from("cashout_transfers")
+          .select("transaction_id, chain, asset, from_address, txid, claimed_amount, claimed_usd, credited_amount, status, created_at")
+          .in("transaction_id", ids)
+          .order("created_at", { ascending: true })
+      : { data: [] };
     return (data ?? []).map((o) => {
       const bank = (o.bank_summary ?? null) as { institution?: string | null; mask?: string } | null;
       return {
@@ -192,6 +200,18 @@ export const listMyOrders = createServerFn({ method: "GET" })
         wallet: o.source,
         at: o.occurred_at,
         history: (Array.isArray(o.status_history) ? o.status_history : []) as { status: string; at: string }[],
+        transfers: (tr ?? [])
+          .filter((t) => t.transaction_id === o.id)
+          .map((t) => ({
+            chain: t.chain,
+            asset: t.asset,
+            from: t.from_address,
+            txid: t.txid,
+            amount: t.claimed_amount == null ? null : Number(t.claimed_amount),
+            usd: t.claimed_usd == null ? null : Number(t.claimed_usd),
+            credited: Number(t.credited_amount),
+            status: t.status,
+          })),
       };
     });
   });
