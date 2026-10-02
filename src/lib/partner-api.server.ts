@@ -323,9 +323,14 @@ export function createWalletHandoffHandler(
     }
 
     const accountRef = body.account_ref ?? body.user_id ?? null;
-    const customerName = body.customer_name ?? body.name ?? `${client.name} customer`;
-    const customerEmail = body.customer_email ?? body.email ?? null;
+    // Linked VectorPay account: identity comes from the account, not the order.
+    const { findLinkedCustomer } = await import("@/lib/account/links.server");
+    const linked = await findLinkedCustomer(client.id, accountRef);
+    const customerName = linked?.profile?.full_name ?? body.customer_name ?? body.name ?? `${client.name} customer`;
+    const customerEmail = linked?.profile?.email ?? body.customer_email ?? body.email ?? null;
     const asset = (body.asset ?? "USDT").toUpperCase();
+    const origin = new URL(request.url).origin;
+    const linkInfo = { link_required: !linked, signup_url: linked ? null : `${origin}/account` };
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -354,8 +359,10 @@ export function createWalletHandoffHandler(
             return viewOf(await findSavedBank(client.id, accountRef, customerEmail));
           })()
         : null;
-    const bankInfo =
-      direction === "cashout" ? { payout_bank: payoutBank, bank_required: !payoutBank } : {};
+    const bankInfo = {
+      ...linkInfo,
+      ...(direction === "cashout" ? { payout_bank: payoutBank, bank_required: !payoutBank } : {}),
+    };
 
     if (existing) {
       const row = existing as OrderRow;
@@ -422,7 +429,21 @@ export function createWalletHandoffHandler(
         external_reference: reference,
         api_client_id: client.id,
         source,
+        customer_user_id: linked?.userId ?? null,
+        customer_verified_at: linked ? now : null,
         payload: {
+          ...(linked?.profile
+            ? {
+                customer_address: {
+                  line1: linked.profile.address_line1,
+                  line2: linked.profile.address_line2,
+                  city: linked.profile.city,
+                  state: linked.profile.state,
+                  postal_code: linked.profile.postal_code,
+                  country: linked.profile.country,
+                },
+              }
+            : {}),
           ...(body as Record<string, unknown>),
           ...((body.metadata ?? {}) as Record<string, unknown>),
           customer_phone: body.customer_phone ?? body.phone ?? null,

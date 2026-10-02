@@ -26,6 +26,15 @@ export async function findSavedBank(
   email: string | null,
 ) {
   if (!apiClientId || !accountRef) return null;
+  // Linked VectorPay account: its default bank is the payout bank.
+  {
+    const { findLinkedCustomer, defaultBankFor } = await import("@/lib/account/links.server");
+    const linked = await findLinkedCustomer(apiClientId, accountRef);
+    if (linked) {
+      const b = await defaultBankFor(linked.userId);
+      return b ? { ...b, customer_email: linked.profile?.email ?? null } : null;
+    }
+  }
   const db = await admin();
   let wanted = normEmail(email);
   if (!wanted) {
@@ -86,5 +95,7 @@ export async function saveBank(input: {
 
 export async function touchSavedBank(id: string) {
   const db = await admin();
-  await db.from("saved_payout_banks").update({ last_used_at: new Date().toISOString() }).eq("id", id);
+  const at = new Date().toISOString();
+  await db.from("saved_payout_banks").update({ last_used_at: at }).eq("id", id);
+  await db.from("customer_banks").update({ last_used_at: at }).eq("id", id);
 }

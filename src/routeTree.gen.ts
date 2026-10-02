@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as AccountRouteImport } from './routes/account'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ContactRouteImport } from './routes/contact'
@@ -26,9 +27,12 @@ import { Route as SanctionsRouteImport } from './routes/sanctions'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as ApiPublicBeekeeperRouteImport } from './routes/api/public/beekeeper'
 import { Route as ApiPublicCryptopopRouteImport } from './routes/api/public/cryptopop'
 import { Route as ApiPublicOrdersRouteImport } from './routes/api/public/orders'
+import { Route as ApiPublicBeekeeperLinkRouteImport } from './routes/api/public/beekeeper_.link'
+import { Route as ApiPublicCryptopopLinkRouteImport } from './routes/api/public/cryptopop_.link'
 import { Route as ApiPublicOrdersIdRouteImport } from './routes/api/public/orders.$id'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
@@ -46,6 +50,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -118,6 +127,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const ApiPublicBeekeeperRoute = ApiPublicBeekeeperRouteImport.update({
   id: '/api/public/beekeeper',
   path: '/api/public/beekeeper',
@@ -131,6 +145,16 @@ const ApiPublicCryptopopRoute = ApiPublicCryptopopRouteImport.update({
 const ApiPublicOrdersRoute = ApiPublicOrdersRouteImport.update({
   id: '/api/public/orders',
   path: '/api/public/orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicBeekeeperLinkRoute = ApiPublicBeekeeperLinkRouteImport.update({
+  id: '/api/public/beekeeper_/link',
+  path: '/api/public/beekeeper/link',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicCryptopopLinkRoute = ApiPublicCryptopopLinkRouteImport.update({
+  id: '/api/public/cryptopop_/link',
+  path: '/api/public/cryptopop/link',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicOrdersIdRoute = ApiPublicOrdersIdRouteImport.update({
@@ -158,6 +182,7 @@ const LovableEmailTransactionalPreviewRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/account': typeof AccountRoute
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
@@ -172,9 +197,12 @@ export interface FileRoutesByFullPath {
   '/services': typeof ServicesRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/beekeeper': typeof ApiPublicBeekeeperRoute
   '/api/public/cryptopop': typeof ApiPublicCryptopopRoute
   '/api/public/orders': typeof ApiPublicOrdersRouteWithChildren
+  '/api/public/beekeeper/link': typeof ApiPublicBeekeeperLinkRoute
+  '/api/public/cryptopop/link': typeof ApiPublicCryptopopLinkRoute
   '/api/public/orders/$id': typeof ApiPublicOrdersIdRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -183,6 +211,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/account': typeof AccountRoute
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
@@ -197,9 +226,12 @@ export interface FileRoutesByTo {
   '/services': typeof ServicesRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/beekeeper': typeof ApiPublicBeekeeperRoute
   '/api/public/cryptopop': typeof ApiPublicCryptopopRoute
   '/api/public/orders': typeof ApiPublicOrdersRouteWithChildren
+  '/api/public/beekeeper/link': typeof ApiPublicBeekeeperLinkRoute
+  '/api/public/cryptopop/link': typeof ApiPublicCryptopopLinkRoute
   '/api/public/orders/$id': typeof ApiPublicOrdersIdRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -210,6 +242,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/about': typeof AboutRoute
+  '/account': typeof AccountRoute
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
@@ -224,9 +257,12 @@ export interface FileRoutesById {
   '/services': typeof ServicesRoute
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/beekeeper': typeof ApiPublicBeekeeperRoute
   '/api/public/cryptopop': typeof ApiPublicCryptopopRoute
   '/api/public/orders': typeof ApiPublicOrdersRouteWithChildren
+  '/api/public/beekeeper_/link': typeof ApiPublicBeekeeperLinkRoute
+  '/api/public/cryptopop_/link': typeof ApiPublicCryptopopLinkRoute
   '/api/public/orders/$id': typeof ApiPublicOrdersIdRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -237,6 +273,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
+    | '/account'
     | '/auth'
     | '/checkout'
     | '/contact'
@@ -251,9 +288,12 @@ export interface FileRouteTypes {
     | '/services'
     | '/terms'
     | '/admin'
+    | '/dashboard'
     | '/api/public/beekeeper'
     | '/api/public/cryptopop'
     | '/api/public/orders'
+    | '/api/public/beekeeper/link'
+    | '/api/public/cryptopop/link'
     | '/api/public/orders/$id'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -262,6 +302,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
+    | '/account'
     | '/auth'
     | '/checkout'
     | '/contact'
@@ -276,9 +317,12 @@ export interface FileRouteTypes {
     | '/services'
     | '/terms'
     | '/admin'
+    | '/dashboard'
     | '/api/public/beekeeper'
     | '/api/public/cryptopop'
     | '/api/public/orders'
+    | '/api/public/beekeeper/link'
+    | '/api/public/cryptopop/link'
     | '/api/public/orders/$id'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -288,6 +332,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/about'
+    | '/account'
     | '/auth'
     | '/checkout'
     | '/contact'
@@ -302,9 +347,12 @@ export interface FileRouteTypes {
     | '/services'
     | '/terms'
     | '/_authenticated/admin'
+    | '/_authenticated/dashboard'
     | '/api/public/beekeeper'
     | '/api/public/cryptopop'
     | '/api/public/orders'
+    | '/api/public/beekeeper_/link'
+    | '/api/public/cryptopop_/link'
     | '/api/public/orders/$id'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -315,6 +363,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
+  AccountRoute: typeof AccountRoute
   AuthRoute: typeof AuthRoute
   CheckoutRoute: typeof CheckoutRoute
   ContactRoute: typeof ContactRoute
@@ -331,6 +380,8 @@ export interface RootRouteChildren {
   ApiPublicBeekeeperRoute: typeof ApiPublicBeekeeperRoute
   ApiPublicCryptopopRoute: typeof ApiPublicCryptopopRoute
   ApiPublicOrdersRoute: typeof ApiPublicOrdersRouteWithChildren
+  ApiPublicBeekeeperLinkRoute: typeof ApiPublicBeekeeperLinkRoute
+  ApiPublicCryptopopLinkRoute: typeof ApiPublicCryptopopLinkRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -357,6 +408,13 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -457,6 +515,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/dashboard': {
+      id: '/_authenticated/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/beekeeper': {
       id: '/api/public/beekeeper'
       path: '/api/public/beekeeper'
@@ -476,6 +541,20 @@ declare module '@tanstack/react-router' {
       path: '/api/public/orders'
       fullPath: '/api/public/orders'
       preLoaderRoute: typeof ApiPublicOrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/beekeeper_/link': {
+      id: '/api/public/beekeeper_/link'
+      path: '/api/public/beekeeper/link'
+      fullPath: '/api/public/beekeeper/link'
+      preLoaderRoute: typeof ApiPublicBeekeeperLinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/cryptopop_/link': {
+      id: '/api/public/cryptopop_/link'
+      path: '/api/public/cryptopop/link'
+      fullPath: '/api/public/cryptopop/link'
+      preLoaderRoute: typeof ApiPublicCryptopopLinkRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/orders/$id': {
@@ -511,10 +590,12 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -536,6 +617,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AboutRoute: AboutRoute,
+  AccountRoute: AccountRoute,
   AuthRoute: AuthRoute,
   CheckoutRoute: CheckoutRoute,
   ContactRoute: ContactRoute,
@@ -552,6 +634,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicBeekeeperRoute: ApiPublicBeekeeperRoute,
   ApiPublicCryptopopRoute: ApiPublicCryptopopRoute,
   ApiPublicOrdersRoute: ApiPublicOrdersRouteWithChildren,
+  ApiPublicBeekeeperLinkRoute: ApiPublicBeekeeperLinkRoute,
+  ApiPublicCryptopopLinkRoute: ApiPublicCryptopopLinkRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,

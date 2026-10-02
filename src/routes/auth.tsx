@@ -105,6 +105,9 @@ function AuthPage() {
           Only pre-approved staff accounts can receive a link. Unauthorized access is prohibited.
           Sessions are logged and monitored.
         </p>
+        <p className="mt-3 text-xs text-muted-foreground">
+          Customer? <a href="/account" className="underline">Sign in to your account</a>
+        </p>
       </div>
     </section>
   );
