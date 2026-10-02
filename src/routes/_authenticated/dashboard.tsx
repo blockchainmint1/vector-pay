@@ -50,6 +50,9 @@ const STATUS_LABEL: Record<string, string> = {
   returned: "Bank returned", awaiting_deposit: "Waiting for coins", confirming: "Confirming on chain",
   paying: "Payout on its way", paid: "Paid", completed: "Complete", failed: "Failed", cancelled: "Cancelled",
 };
+const TRANSFER_LABEL: Record<string, string> = {
+  pending: "Waiting for coins", confirming: "Confirming on chain", credited: "Received", rejected: "Not accepted",
+};
 
 function Dashboard() {
   const { tab = "overview" } = Route.useSearch();
