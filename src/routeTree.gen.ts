@@ -29,6 +29,8 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as ApiPublicBeekeeperRouteImport } from './routes/api/public/beekeeper'
 import { Route as ApiPublicCryptopopRouteImport } from './routes/api/public/cryptopop'
 import { Route as ApiPublicOrdersRouteImport } from './routes/api/public/orders'
+import { Route as ApiPublicBeekeeperLinkRouteImport } from './routes/api/public/beekeeper_.link'
+import { Route as ApiPublicCryptopopLinkRouteImport } from './routes/api/public/cryptopop_.link'
 import { Route as ApiPublicOrdersIdRouteImport } from './routes/api/public/orders.$id'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
@@ -133,6 +135,16 @@ const ApiPublicOrdersRoute = ApiPublicOrdersRouteImport.update({
   path: '/api/public/orders',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicBeekeeperLinkRoute = ApiPublicBeekeeperLinkRouteImport.update({
+  id: '/api/public/beekeeper_/link',
+  path: '/api/public/beekeeper/link',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicCryptopopLinkRoute = ApiPublicCryptopopLinkRouteImport.update({
+  id: '/api/public/cryptopop_/link',
+  path: '/api/public/cryptopop/link',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicOrdersIdRoute = ApiPublicOrdersIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -175,6 +187,8 @@ export interface FileRoutesByFullPath {
   '/api/public/beekeeper': typeof ApiPublicBeekeeperRoute
   '/api/public/cryptopop': typeof ApiPublicCryptopopRoute
   '/api/public/orders': typeof ApiPublicOrdersRouteWithChildren
+  '/api/public/beekeeper/link': typeof ApiPublicBeekeeperLinkRoute
+  '/api/public/cryptopop/link': typeof ApiPublicCryptopopLinkRoute
   '/api/public/orders/$id': typeof ApiPublicOrdersIdRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -200,6 +214,8 @@ export interface FileRoutesByTo {
   '/api/public/beekeeper': typeof ApiPublicBeekeeperRoute
   '/api/public/cryptopop': typeof ApiPublicCryptopopRoute
   '/api/public/orders': typeof ApiPublicOrdersRouteWithChildren
+  '/api/public/beekeeper/link': typeof ApiPublicBeekeeperLinkRoute
+  '/api/public/cryptopop/link': typeof ApiPublicCryptopopLinkRoute
   '/api/public/orders/$id': typeof ApiPublicOrdersIdRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -227,6 +243,8 @@ export interface FileRoutesById {
   '/api/public/beekeeper': typeof ApiPublicBeekeeperRoute
   '/api/public/cryptopop': typeof ApiPublicCryptopopRoute
   '/api/public/orders': typeof ApiPublicOrdersRouteWithChildren
+  '/api/public/beekeeper_/link': typeof ApiPublicBeekeeperLinkRoute
+  '/api/public/cryptopop_/link': typeof ApiPublicCryptopopLinkRoute
   '/api/public/orders/$id': typeof ApiPublicOrdersIdRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -254,6 +272,8 @@ export interface FileRouteTypes {
     | '/api/public/beekeeper'
     | '/api/public/cryptopop'
     | '/api/public/orders'
+    | '/api/public/beekeeper/link'
+    | '/api/public/cryptopop/link'
     | '/api/public/orders/$id'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -279,6 +299,8 @@ export interface FileRouteTypes {
     | '/api/public/beekeeper'
     | '/api/public/cryptopop'
     | '/api/public/orders'
+    | '/api/public/beekeeper/link'
+    | '/api/public/cryptopop/link'
     | '/api/public/orders/$id'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -305,6 +327,8 @@ export interface FileRouteTypes {
     | '/api/public/beekeeper'
     | '/api/public/cryptopop'
     | '/api/public/orders'
+    | '/api/public/beekeeper_/link'
+    | '/api/public/cryptopop_/link'
     | '/api/public/orders/$id'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -331,6 +355,8 @@ export interface RootRouteChildren {
   ApiPublicBeekeeperRoute: typeof ApiPublicBeekeeperRoute
   ApiPublicCryptopopRoute: typeof ApiPublicCryptopopRoute
   ApiPublicOrdersRoute: typeof ApiPublicOrdersRouteWithChildren
+  ApiPublicBeekeeperLinkRoute: typeof ApiPublicBeekeeperLinkRoute
+  ApiPublicCryptopopLinkRoute: typeof ApiPublicCryptopopLinkRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -478,6 +504,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicOrdersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/beekeeper_/link': {
+      id: '/api/public/beekeeper_/link'
+      path: '/api/public/beekeeper/link'
+      fullPath: '/api/public/beekeeper/link'
+      preLoaderRoute: typeof ApiPublicBeekeeperLinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/cryptopop_/link': {
+      id: '/api/public/cryptopop_/link'
+      path: '/api/public/cryptopop/link'
+      fullPath: '/api/public/cryptopop/link'
+      preLoaderRoute: typeof ApiPublicCryptopopLinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/orders/$id': {
       id: '/api/public/orders/$id'
       path: '/$id'
@@ -552,6 +592,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicBeekeeperRoute: ApiPublicBeekeeperRoute,
   ApiPublicCryptopopRoute: ApiPublicCryptopopRoute,
   ApiPublicOrdersRoute: ApiPublicOrdersRouteWithChildren,
+  ApiPublicBeekeeperLinkRoute: ApiPublicBeekeeperLinkRoute,
+  ApiPublicCryptopopLinkRoute: ApiPublicCryptopopLinkRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,

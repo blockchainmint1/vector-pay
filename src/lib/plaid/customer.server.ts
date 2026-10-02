@@ -57,7 +57,7 @@ export async function identityState(row: Row): Promise<IdentityState> {
   const clientId = s(row["api_client_id"]);
   const ref = s(row["account_ref"]);
   if (!clientId || !ref) return { required: false, verified: true, known: false, emailHint: null };
-  if (row["customer_verified_at"]) {
+  if (row["customer_verified_at"] || row["customer_user_id"]) {
     const email = s(row["merchant_email"]);
     return { required: true, verified: true, known: true, emailHint: email ? hint(email) : null };
   }
