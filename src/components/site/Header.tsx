@@ -31,12 +31,17 @@ export function Header() {
           ))}
         </div>
 
+        <div className="flex items-center gap-3">
+        <Link to="/account" className="text-sm font-medium text-muted-foreground hover:text-foreground">
+          My account
+        </Link>
         <Link
           to="/contact"
           className="bg-gradient-primary inline-flex h-10 items-center justify-center rounded-md px-4 py-2 text-sm font-medium text-primary-foreground shadow-medium transition-opacity hover:opacity-90"
         >
           Get Started
         </Link>
+        </div>
       </nav>
     </header>
   );

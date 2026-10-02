@@ -6,6 +6,7 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminIntegrations } from "@/components/site/AdminIntegrations";
 import { AchOperations } from "@/components/site/AchOperations";
+import { AdminCustomers } from "@/components/site/AdminCustomers";
 import { revealAchDetails } from "@/lib/ach/ach.functions";
 import {
   createCryptoTransaction,
@@ -469,6 +470,7 @@ function AdminPage() {
           </div>
         </div>
 
+        <AdminCustomers />
         <TreasuryPanel />
         <DepositAddressesPanel />
         <AchOperations />

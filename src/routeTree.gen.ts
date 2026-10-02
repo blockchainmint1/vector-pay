@@ -27,6 +27,7 @@ import { Route as SanctionsRouteImport } from './routes/sanctions'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as ApiPublicBeekeeperRouteImport } from './routes/api/public/beekeeper'
 import { Route as ApiPublicCryptopopRouteImport } from './routes/api/public/cryptopop'
 import { Route as ApiPublicOrdersRouteImport } from './routes/api/public/orders'
@@ -126,6 +127,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const ApiPublicBeekeeperRoute = ApiPublicBeekeeperRouteImport.update({
   id: '/api/public/beekeeper',
   path: '/api/public/beekeeper',
@@ -191,6 +197,7 @@ export interface FileRoutesByFullPath {
   '/services': typeof ServicesRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/beekeeper': typeof ApiPublicBeekeeperRoute
   '/api/public/cryptopop': typeof ApiPublicCryptopopRoute
   '/api/public/orders': typeof ApiPublicOrdersRouteWithChildren
@@ -219,6 +226,7 @@ export interface FileRoutesByTo {
   '/services': typeof ServicesRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/beekeeper': typeof ApiPublicBeekeeperRoute
   '/api/public/cryptopop': typeof ApiPublicCryptopopRoute
   '/api/public/orders': typeof ApiPublicOrdersRouteWithChildren
@@ -249,6 +257,7 @@ export interface FileRoutesById {
   '/services': typeof ServicesRoute
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/beekeeper': typeof ApiPublicBeekeeperRoute
   '/api/public/cryptopop': typeof ApiPublicCryptopopRoute
   '/api/public/orders': typeof ApiPublicOrdersRouteWithChildren
@@ -279,6 +288,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/terms'
     | '/admin'
+    | '/dashboard'
     | '/api/public/beekeeper'
     | '/api/public/cryptopop'
     | '/api/public/orders'
@@ -307,6 +317,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/terms'
     | '/admin'
+    | '/dashboard'
     | '/api/public/beekeeper'
     | '/api/public/cryptopop'
     | '/api/public/orders'
@@ -336,6 +347,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/terms'
     | '/_authenticated/admin'
+    | '/_authenticated/dashboard'
     | '/api/public/beekeeper'
     | '/api/public/cryptopop'
     | '/api/public/orders'
@@ -503,6 +515,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/dashboard': {
+      id: '/_authenticated/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/beekeeper': {
       id: '/api/public/beekeeper'
       path: '/api/public/beekeeper'
@@ -571,10 +590,12 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
