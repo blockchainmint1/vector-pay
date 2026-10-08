@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader, Card } from "@/components/site/PageHeader";
+import { HonestMoneySignIn } from "@/components/site/HonestMoneySignIn";
 
 const title = "Your VectorPay Account — Sign Up or Sign In";
 const description =
@@ -23,28 +24,11 @@ export const Route = createFileRoute("/account")({
 
 function AccountEntry() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [signedIn, setSignedIn] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSignedIn(!!data.session));
   }, []);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    const { error: err } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
-      options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}/dashboard` },
-    });
-    setBusy(false);
-    if (err) setError(err.message);
-    else setSent(true);
-  }
 
   return (
     <>
@@ -66,37 +50,12 @@ function AccountEntry() {
                   Go to my dashboard
                 </button>
               </div>
-            ) : sent ? (
-              <div className="space-y-3">
-                <h2 className="text-xl font-bold text-foreground">Check your inbox</h2>
-                <p className="text-sm text-muted-foreground">
-                  We sent a sign-in link to <span className="text-foreground">{email}</span>. Open it on this device to continue.
-                </p>
-                <button onClick={() => setSent(false)} className="text-sm font-medium text-accent hover:underline">
-                  Use a different email
-                </button>
-              </div>
             ) : (
-              <form onSubmit={submit} className="space-y-4">
-                <h2 className="text-xl font-bold text-foreground">Create an account or sign in</h2>
-                <p className="text-sm text-muted-foreground">No password. We email you a single-use link.</p>
-                <input
-                  type="email"
-                  required
-                  autoComplete="email"
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-accent focus:ring-2 focus:ring-ring/40"
-                />
-                {error ? <p className="text-sm text-destructive">{error}</p> : null}
-                <button
-                  disabled={busy}
-                  className="bg-gradient-primary inline-flex h-11 w-full items-center justify-center rounded-md text-sm font-semibold text-background disabled:opacity-60"
-                >
-                  {busy ? "Sending…" : "Email me a sign-in link"}
-                </button>
-              </form>
+              <div className="space-y-4">
+                <h2 className="text-xl font-bold text-foreground">Sign in or get started</h2>
+                <p className="text-sm text-muted-foreground">VectorPay uses your Honest Money member account. No password.</p>
+                <HonestMoneySignIn />
+              </div>
             )}
           </Card>
           <div className="space-y-4">
