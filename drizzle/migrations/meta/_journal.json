@@ -36,6 +36,13 @@
       "when": 1790933029100,
       "tag": "0004_customer_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1791488369370,
+      "tag": "0005_sso_nonces",
+      "breakpoints": true
     }
   ]
 }

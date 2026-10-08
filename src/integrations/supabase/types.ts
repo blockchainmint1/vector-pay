@@ -602,6 +602,24 @@ export type Database = {
           },
         ]
       }
+      sso_nonces: {
+        Row: {
+          member_id: string | null
+          nonce: string
+          used_at: string
+        }
+        Insert: {
+          member_id?: string | null
+          nonce: string
+          used_at?: string
+        }
+        Update: {
+          member_id?: string | null
+          nonce?: string
+          used_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
