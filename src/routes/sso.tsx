@@ -6,7 +6,7 @@ import { redeemSsoTicket } from "@/lib/sso.functions";
 
 export const Route = createFileRoute("/sso")({
   ssr: false,
-  validateSearch: (s: Record<string, unknown>): { token?: string } => ({
+  validateSearch: (s: Record<string, unknown>): { token?: string | undefined } => ({
     token: typeof s["token"] === "string" ? s["token"] : undefined,
   }),
   head: () => ({
