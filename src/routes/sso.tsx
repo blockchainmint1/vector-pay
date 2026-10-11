@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { redeemSsoTicket } from "@/lib/sso.functions";
+import { clearForceLogin } from "@/components/site/HonestMoneySignIn";
 
 export const Route = createFileRoute("/sso")({
   ssr: false,
@@ -34,10 +35,17 @@ function SsoReturn() {
     ran.current = true;
     if (!token) { setError("Missing sign-in ticket."); return; }
     (async () => {
-      const r = await redeem({ data: { token } }).catch(() => null);
+      const hm = (window as unknown as { honestMoney?: { ref?: () => string } }).honestMoney;
+      const ref = hm?.ref?.() || undefined;
+      const r = await redeem({ data: { token, ref } }).catch(() => null);
       if (!r || !r.ok) { setError(r && !r.ok ? r.error : "Sign-in failed. Please try again."); return; }
       const { error: e } = await supabase.auth.verifyOtp({ token_hash: r.tokenHash, type: "magiclink" });
       if (e) { setError("We couldn't finish signing you in. Please try again."); return; }
+      clearForceLogin();
+      // Popup flow: the session is shared via storage, so steer the opener and close.
+      if (window.opener && !window.opener.closed) {
+        try { window.opener.location.replace(r.next); window.close(); return; } catch { /* fall through */ }
+      }
       window.location.replace(r.next);
     })();
   }, [token, redeem]);

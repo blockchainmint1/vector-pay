@@ -34,6 +34,7 @@ import { Route as ApiPublicCryptopopRouteImport } from './routes/api/public/cryp
 import { Route as ApiPublicOrdersRouteImport } from './routes/api/public/orders'
 import { Route as ApiPublicBeekeeperLinkRouteImport } from './routes/api/public/beekeeper_.link'
 import { Route as ApiPublicCryptopopLinkRouteImport } from './routes/api/public/cryptopop_.link'
+import { Route as ApiPublicMinehmeProfileUpdateRouteImport } from './routes/api/public/minehme.profile-update'
 import { Route as ApiPublicOrdersIdRouteImport } from './routes/api/public/orders.$id'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
@@ -163,6 +164,12 @@ const ApiPublicCryptopopLinkRoute = ApiPublicCryptopopLinkRouteImport.update({
   path: '/api/public/cryptopop/link',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMinehmeProfileUpdateRoute =
+  ApiPublicMinehmeProfileUpdateRouteImport.update({
+    id: '/api/public/minehme/profile-update',
+    path: '/api/public/minehme/profile-update',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicOrdersIdRoute = ApiPublicOrdersIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -210,6 +217,7 @@ export interface FileRoutesByFullPath {
   '/api/public/orders': typeof ApiPublicOrdersRouteWithChildren
   '/api/public/beekeeper/link': typeof ApiPublicBeekeeperLinkRoute
   '/api/public/cryptopop/link': typeof ApiPublicCryptopopLinkRoute
+  '/api/public/minehme/profile-update': typeof ApiPublicMinehmeProfileUpdateRoute
   '/api/public/orders/$id': typeof ApiPublicOrdersIdRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -240,6 +248,7 @@ export interface FileRoutesByTo {
   '/api/public/orders': typeof ApiPublicOrdersRouteWithChildren
   '/api/public/beekeeper/link': typeof ApiPublicBeekeeperLinkRoute
   '/api/public/cryptopop/link': typeof ApiPublicCryptopopLinkRoute
+  '/api/public/minehme/profile-update': typeof ApiPublicMinehmeProfileUpdateRoute
   '/api/public/orders/$id': typeof ApiPublicOrdersIdRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -272,6 +281,7 @@ export interface FileRoutesById {
   '/api/public/orders': typeof ApiPublicOrdersRouteWithChildren
   '/api/public/beekeeper_/link': typeof ApiPublicBeekeeperLinkRoute
   '/api/public/cryptopop_/link': typeof ApiPublicCryptopopLinkRoute
+  '/api/public/minehme/profile-update': typeof ApiPublicMinehmeProfileUpdateRoute
   '/api/public/orders/$id': typeof ApiPublicOrdersIdRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -304,6 +314,7 @@ export interface FileRouteTypes {
     | '/api/public/orders'
     | '/api/public/beekeeper/link'
     | '/api/public/cryptopop/link'
+    | '/api/public/minehme/profile-update'
     | '/api/public/orders/$id'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -334,6 +345,7 @@ export interface FileRouteTypes {
     | '/api/public/orders'
     | '/api/public/beekeeper/link'
     | '/api/public/cryptopop/link'
+    | '/api/public/minehme/profile-update'
     | '/api/public/orders/$id'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -365,6 +377,7 @@ export interface FileRouteTypes {
     | '/api/public/orders'
     | '/api/public/beekeeper_/link'
     | '/api/public/cryptopop_/link'
+    | '/api/public/minehme/profile-update'
     | '/api/public/orders/$id'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -395,6 +408,7 @@ export interface RootRouteChildren {
   ApiPublicOrdersRoute: typeof ApiPublicOrdersRouteWithChildren
   ApiPublicBeekeeperLinkRoute: typeof ApiPublicBeekeeperLinkRoute
   ApiPublicCryptopopLinkRoute: typeof ApiPublicCryptopopLinkRoute
+  ApiPublicMinehmeProfileUpdateRoute: typeof ApiPublicMinehmeProfileUpdateRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -577,6 +591,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCryptopopLinkRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/minehme/profile-update': {
+      id: '/api/public/minehme/profile-update'
+      path: '/api/public/minehme/profile-update'
+      fullPath: '/api/public/minehme/profile-update'
+      preLoaderRoute: typeof ApiPublicMinehmeProfileUpdateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/orders/$id': {
       id: '/api/public/orders/$id'
       path: '/$id'
@@ -657,6 +678,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicOrdersRoute: ApiPublicOrdersRouteWithChildren,
   ApiPublicBeekeeperLinkRoute: ApiPublicBeekeeperLinkRoute,
   ApiPublicCryptopopLinkRoute: ApiPublicCryptopopLinkRoute,
+  ApiPublicMinehmeProfileUpdateRoute: ApiPublicMinehmeProfileUpdateRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
