@@ -1,3 +1,4 @@
+import { signOutEverywhere } from "@/components/site/HonestMoneySignIn";
 import { getDepositAddresses, getTreasuryReport, listCashoutTransfers, recheckCashoutDeposits } from "@/lib/cashout/cashout.functions";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -153,8 +154,7 @@ function AdminPage() {
           </p>
           <button
             onClick={async () => {
-              await supabase.auth.signOut();
-              navigate({ to: "/auth" });
+              await signOutEverywhere("/auth");
             }}
             className="mt-6 inline-flex h-10 items-center justify-center rounded-md border border-input px-4 text-sm font-medium text-foreground hover:bg-accent/10"
           >
@@ -191,8 +191,7 @@ function AdminPage() {
           </div>
           <button
             onClick={async () => {
-              await supabase.auth.signOut();
-              navigate({ to: "/auth" });
+              await signOutEverywhere("/auth");
             }}
             className="inline-flex h-10 items-center justify-center rounded-md border border-input px-4 text-sm font-medium text-foreground hover:bg-accent/10"
           >

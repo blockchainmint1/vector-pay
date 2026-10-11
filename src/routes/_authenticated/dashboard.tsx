@@ -1,3 +1,4 @@
+import { signOutEverywhere } from "@/components/site/HonestMoneySignIn";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -64,8 +65,7 @@ function Dashboard() {
   async function signOut() {
     await qc.cancelQueries();
     qc.clear();
-    await supabase.auth.signOut();
-    navigate({ to: "/account", replace: true });
+    await signOutEverywhere("/account");
   }
 
   const a = account.data;
