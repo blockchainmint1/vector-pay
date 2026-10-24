@@ -17,3 +17,4 @@
 - Cash-out ACH amount is payload.verified_payout_usd (verified deposits minus fee, set when the verifier moves an order to "paying"); never pay usd_amount — why: requested amount can exceed what actually arrived.
 - Checkout links can't set or swap a cash-out payout bank on linked-account orders or orders that already have one; checkout email verification counts for 30 minutes only — why: a leaked link must not redirect payouts.
 - Wallet partner identity is fixed by the endpoint/secret that verified the request, never by request headers.
+- App emails use the server-only AWS SES transport with one recipient per call and no automatic retries; Cloud auth emails retain the managed hook because custom Cloud auth delivery is unsupported.

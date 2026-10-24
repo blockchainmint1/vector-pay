@@ -47,29 +47,16 @@ export function buildEmailHtml(record: ContactRecord) {
 }
 
 export async function sendContactEmail(record: ContactRecord) {
-  const apiKey = process.env["RESEND_API_KEY"];
-  if (!apiKey) {
-    return { sent: false as const, reason: "missing_api_key" };
-  }
-
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: "VectorPay Website <onboarding@resend.dev>",
-      to: [RECIPIENT],
-      reply_to: record.email,
+  try {
+    const { sendSesEmail } = await import('./email-templates/ses.server');
+    await sendSesEmail({
+      to: RECIPIENT,
+      replyTo: record.email,
       subject: record.subject,
       html: buildEmailHtml(record),
-    }),
-  });
-
-  if (!response.ok) {
-    const detail = await response.text();
-    console.error("Resend delivery failed", response.status, detail);
+    });
+  } catch (error) {
+    console.error('Contact email delivery failed', error instanceof Error ? error.message : 'Unknown error');
     return { sent: false as const, reason: "delivery_failed" };
   }
 

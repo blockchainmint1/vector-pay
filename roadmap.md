@@ -1,4 +1,6 @@
 # Roadmap
+- [x] Move order updates, checkout codes, and contact messages to AWS SES; preserve Honest Money sign-in and managed Cloud auth.
+- [ ] External security review of SES change before publication (auditor).
 - [x] Beekeeper cash-out: record signed transfers, verify signature + chain, admin Deposits view, status updates to Beekeeper
 - [ ] NACHA credit (payout) export for cash-outs — manual payout via Reveal ACH meanwhile
 - [ ] Paste admin deposit addresses into Beekeeper CASHOUT_DEPOSIT_ADDRESSES (user)
