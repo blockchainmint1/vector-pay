@@ -5,6 +5,7 @@ import { createHash, randomInt } from "node:crypto";
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
+const VERIFY_WINDOW_MS = 30 * 60 * 1000;
 const MAX_CODES_PER_HOUR = 5;
 
 export type CustomerProfile = {
@@ -57,7 +58,12 @@ export async function identityState(row: Row): Promise<IdentityState> {
   const clientId = s(row["api_client_id"]);
   const ref = s(row["account_ref"]);
   if (!clientId || !ref) return { required: false, verified: true, known: false, emailHint: null };
-  if (row["customer_verified_at"] || row["customer_user_id"]) {
+  // Linked accounts are verified by their signed-in owner. A checkout email code
+  // only counts for a short window, so a forwarded/leaked checkout link can't
+  // reuse someone else's earlier confirmation.
+  const verifiedAt = s(row["customer_verified_at"]);
+  const fresh = verifiedAt ? Date.now() - new Date(verifiedAt).getTime() < VERIFY_WINDOW_MS : false;
+  if (row["customer_user_id"] || fresh) {
     const email = s(row["merchant_email"]);
     return { required: true, verified: true, known: true, emailHint: email ? hint(email) : null };
   }

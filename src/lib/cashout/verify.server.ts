@@ -486,6 +486,7 @@ export async function verifyCashoutOrder(orderId: string, depth = 0): Promise<{ 
           reference: order.external_reference,
           acceptedDisclaimers: ["Standing payout authorization from the customer's earlier verified cash-out."],
           note: "Deposit arrived — saved payout bank attached automatically",
+          internal: true,
         });
         return { credited, fee, payout, transfers: list.length, needsBank: false };
       } catch (e) {

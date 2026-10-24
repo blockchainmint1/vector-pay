@@ -167,6 +167,19 @@ async function requireIdentity(row: Row) {
   await assertIdentity(row);
 }
 
+/**
+ * Checkout links alone must never change where a cash-out is paid. Linked
+ * accounts manage banks only while signed in; once an order has a payout bank,
+ * it can't be swapped from the checkout page.
+ */
+function assertCheckoutMayChooseBank(row: Row) {
+  if (row['direction'] !== "cashout") return;
+  if (row['customer_user_id'])
+    throw new Error("This order pays your VectorPay account's default bank. Change banks from your dashboard at vector-pay.com/dashboard.");
+  if (row['sealed_bank'])
+    throw new Error("This order already has a payout bank. Contact VectorPay support to change it.");
+}
+
 export async function getOrder(reference: string): Promise<CheckoutOrder> {
   const row = await loadRow(reference);
   const order = toOrder(row);
@@ -210,7 +223,9 @@ async function appendStatus(
 /* ─── bank linking ─────────────────────────────────────────────────── */
 
 export async function startBankLink(reference: string, redirectUri?: string) {
-  await requireIdentity(await loadRow(reference));
+  const linkRow = await loadRow(reference);
+  await requireIdentity(linkRow);
+  assertCheckoutMayChooseBank(linkRow);
   const order = await getOrder(reference);
   const r = await createLinkToken(`vp_${order.id}`, redirectUri, {
     phone: order.customerPhone,
@@ -450,6 +465,7 @@ export async function authorizePayout(input: {
 }): Promise<AuthorizeResult> {
   const row = await loadRow(input.reference);
   await requireIdentity(row);
+  assertCheckoutMayChooseBank(row);
   let bank: SealedBank;
   try {
     bank = unseal<SealedBank>(input.sealedRef);
@@ -482,9 +498,14 @@ export async function authorizeSavedPayout(input: {
   reference: string;
   acceptedDisclaimers: string[];
   note?: string;
+  /** Set only by the deposit verifier (server-side), never from the checkout page. */
+  internal?: boolean;
 }): Promise<AuthorizeResult> {
   const row = await loadRow(input.reference);
-  await requireIdentity(row);
+  if (!input.internal) {
+    await requireIdentity(row);
+    assertCheckoutMayChooseBank(row);
+  }
   const { findSavedBank, touchSavedBank } = await import("./saved-banks.server");
   const saved = await findSavedBank(str(row['api_client_id']), str(row['account_ref']), str(row['merchant_email']));
   if (!saved) throw new Error("We don't have a saved payout account for you. Please connect your bank.");
@@ -623,6 +644,7 @@ export async function reportDeposit(input: {
   txid: string;
 }): Promise<CheckoutOrder> {
   const row = await loadRow(input.reference);
+  await requireIdentity(row);
   const order = toOrder(row);
   if (order.direction !== "cashout") throw new Error("This order isn't a payout.");
   await appendStatus(order.id, row['status_history'], "confirming", "Customer reported deposit", {
