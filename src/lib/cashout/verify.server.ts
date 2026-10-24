@@ -455,7 +455,7 @@ export async function verifyCashoutOrder(orderId: string, depth = 0): Promise<{ 
   const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
   const { data: order } = await admin
     .from("crypto_transactions")
-    .select("id, status, external_reference, created_at, fee_bps, discount_bps, status_history, source, bank_verified_at, api_client_id, account_ref, merchant_email")
+    .select("id, status, external_reference, created_at, fee_bps, discount_bps, status_history, source, bank_verified_at, api_client_id, account_ref, merchant_email, payload")
     .eq("id", orderId)
     .single();
   if (!order) throw new Error("Order not found");
@@ -519,6 +519,10 @@ export async function verifyCashoutOrder(orderId: string, depth = 0): Promise<{ 
         .update({
           status: next as never,
           status_history: [...history, { status: next, at: new Date().toISOString(), by: "deposit-verifier", note }] as never,
+          // The one payout amount used everywhere: verified deposits minus fee.
+          ...(next === "paying"
+            ? { payload: { ...((order.payload ?? {}) as Record<string, unknown>), verified_credited: credited, verified_fee_usd: fee, verified_payout_usd: payout } as never }
+            : {}),
         })
         .eq("id", orderId);
       {
