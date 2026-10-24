@@ -4,7 +4,7 @@ type Ticket = { iss?: string; site?: string; minerId?: string; email?: string; e
 type Result = { ok: true; tokenHash: string; next: string } | { ok: false; error: string };
 
 /** Our stable site code at Honest Money (Admin → Ecosystem → SSO sites). */
-export const HME_SITE_CODE = "vectorpay";
+export const HME_SITE_CODE = "vector";
 
 export function hmeSecret() {
   // Per-site key (HME_ECOSYSTEM) is the current standard; HME_HMAC_SECRET is the legacy shared key.
