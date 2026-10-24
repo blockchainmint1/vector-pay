@@ -25,19 +25,26 @@ export async function sendOpsAlert(html: string) {
   }
 }
 
-export async function alertNewCashout(o: {
+export async function alertNewOrder(o: {
+  direction?: string | null;
   reference?: string | null; source?: string | null; name?: string | null; email?: string | null;
   asset?: string | null; assetAmount?: number | string | null; chain?: string | null; usd?: number | string | null; fee?: number | string | null;
 }) {
   const site = (process.env["SITE_URL"] ?? "https://vector-pay.com").replace(/\/$/, "");
-  const payout = Number(o.usd ?? 0) - Number(o.fee ?? 0);
+  const fee = Number(o.fee ?? 0);
+  const usd = Number(o.usd ?? 0);
+  const cashout = o.direction === "cashout";
   await sendOpsAlert(
     [
-      `💸 <b>New cash-out request</b>`,
+      cashout ? `💸 <b>New cash-out request</b>` : `🛒 <b>New top-up order</b>`,
       `Ref: <code>${esc(o.reference)}</code> (${esc(o.source)})`,
       `Customer: ${esc(o.name)} ${o.email ? `&lt;${esc(o.email)}&gt;` : ""}`,
-      `Sends: ${esc(o.assetAmount)} ${esc(o.asset)} on ${esc(String(o.chain ?? "").toUpperCase())}`,
-      `Payout due: $${payout.toFixed(2)} (fee $${Number(o.fee ?? 0).toFixed(2)})`,
+      cashout
+        ? `Sends: ${esc(o.assetAmount)} ${esc(o.asset)} on ${esc(String(o.chain ?? "").toUpperCase())}`
+        : `Buys: ${esc(o.assetAmount)} ${esc(o.asset)} on ${esc(String(o.chain ?? "").toUpperCase())}`,
+      cashout
+        ? `Payout due: $${(usd - fee).toFixed(2)} (fee $${fee.toFixed(2)})`
+        : `Debit: $${usd.toFixed(2)} (fee $${fee.toFixed(2)})`,
       `<a href="${site}/admin">Open admin</a>`,
     ].join("\n"),
   );

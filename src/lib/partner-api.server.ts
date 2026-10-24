@@ -462,10 +462,10 @@ export function createWalletHandoffHandler(
       const { emailOrderUpdate } = await import("@/lib/email-templates/order-emails.server");
       await emailOrderUpdate(created.id, "pending");
     }
-    if (direction === "cashout") {
-      const { alertNewCashout } = await import("@/lib/alerts/telegram.server");
-      await alertNewCashout({
-        reference, source, name: customerName, email: customerEmail, asset,
+    {
+      const { alertNewOrder } = await import("@/lib/alerts/telegram.server");
+      await alertNewOrder({
+        direction, reference, source, name: customerName, email: customerEmail, asset,
         assetAmount, chain: body.chain ?? body.network ?? asset, usd: usdAmount, fee: feeUsd,
       });
     }
