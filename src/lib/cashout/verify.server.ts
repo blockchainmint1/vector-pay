@@ -393,7 +393,9 @@ async function verifyOne(admin: Admin, ref: string, createdAt: string, row: Tran
         const found = await findTxcDeposits(from, to, createdAt);
         const { data: used } = await admin.from("cashout_transfers").select("txid").eq("chain", "txc").in("txid", found.length ? found : ["-"]);
         const usedSet = new Set((used ?? []).map((u) => String(u.txid)));
-        txids = found.filter((t) => !usedSet.has(t));
+        // Claim exactly one deposit per claim row so every txid is stored (and
+        // de-duplicated) individually; extra deposits go to manual review.
+        txids = found.filter((t) => !usedSet.has(t)).slice(0, 1);
         if (!txids.length) chainRes = { ok: false, amount: 0, detail: "No unclaimed TSD from this sender yet" };
       }
       let total = 0;
@@ -437,8 +439,15 @@ async function verifyOne(admin: Admin, ref: string, createdAt: string, row: Tran
     verified_at: confirmed ? new Date().toISOString() : null,
   };
   // A TSD claim row adopts the first txid it found so it can't be claimed again.
-  if (!row.txid && txids[0] && confirmed) update["txid"] = txids.join(",");
-  await admin.from("cashout_transfers").update(update as never).eq("id", row.id);
+  if (!row.txid && txids[0] && confirmed) update["txid"] = txids[0];
+  const { error: upErr } = await admin.from("cashout_transfers").update(update as never).eq("id", row.id);
+  if (upErr && update["txid"]) {
+    // Unique (chain, txid): another order claimed this deposit first.
+    await admin
+      .from("cashout_transfers")
+      .update({ status: "rejected", credited_amount: 0, verified_at: null, checks: [...keep, ...checks, { id: "unique", label: "txid not used before", status: "fail", detail: `${txids[0]} is already claimed by another order` }] } as never)
+      .eq("id", row.id);
+  }
 }
 
 /** Re-verifies every transfer on a cash-out order and advances its status. */
