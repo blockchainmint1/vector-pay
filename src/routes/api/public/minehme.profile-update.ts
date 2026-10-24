@@ -7,13 +7,17 @@ export const Route = createFileRoute("/api/public/minehme/profile-update")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const { hmeSecret, safeEqual, findUserByMinerId } = await import("@/lib/sso.server");
+        const { hmeSecret, safeEqual, findUserByMinerId, HME_SITE_CODE } = await import("@/lib/sso.server");
         const key = hmeSecret();
         const h = request.headers;
         const given =
           h.get("x-minehme-secret") || h.get("x-minetxc-secret") ||
           (h.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
         if (!key || !given || !safeEqual(given, key)) return Response.json({ ok: false, error: "unauthorized" }, { status: 401 });
+        // Per-site keys: the site header must name us, never another site.
+        const site = h.get("x-hme-site");
+        if (site !== null && site !== HME_SITE_CODE)
+          return Response.json({ ok: false, error: "wrong_site" }, { status: 403 });
 
         let b: { minerId?: unknown; status?: unknown; fullName?: unknown; mobile?: unknown; newEmail?: unknown };
         try { b = await request.json(); } catch { return Response.json({ ok: false, error: "bad_json" }, { status: 400 }); }

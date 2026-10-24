@@ -35,8 +35,8 @@ export async function sendHubEvent(body: Record<string, unknown>) {
   if (!key) return;
   await fetch("https://honest.money/api/public/hub/events", {
     method: "POST",
-    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-    body: JSON.stringify({ service: "vectorpay", ...body }),
+    headers: { authorization: `Bearer ${key}`, "content-type": "application/json", "x-hme-site": HME_SITE_CODE },
+    body: JSON.stringify({ service: HME_SITE_CODE, ...body }),
   }).catch(() => null);
 }
 
@@ -58,6 +58,8 @@ export async function verifyTicket(token: string, ref?: string): Promise<Result>
   } catch {
     return { ok: false, error: "That sign-in link is invalid." };
   }
+  if (t.iss !== "honest.money" || t.site !== HME_SITE_CODE)
+    return { ok: false, error: "That sign-in link isn't meant for this site." };
   if (!t.exp || t.exp * 1000 < Date.now()) return { ok: false, error: "That sign-in link expired. Please try again." };
   const email = (t.email ?? "").trim().toLowerCase();
   if (!t.nonce || !email.includes("@")) return { ok: false, error: "Your Honest Money account has no email address." };
