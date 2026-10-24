@@ -49,7 +49,7 @@ export async function sendTemplateEmail(
       ? template.subject(templateData)
       : template.subject
 
-  await sendSesEmail({ to: recipient, subject, html, text, replyTo: options.replyTo })
+  await sendSesEmail({ to: recipient, subject, html, text, ...(options.replyTo ? { replyTo: options.replyTo } : {}) })
 
   return { sent: true }
 }
