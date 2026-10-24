@@ -203,14 +203,10 @@ export async function authenticateSignedPartner(
   const expected = createHmac("sha256", secret).update(rawBody).digest("hex");
   if (!safeEqualHex(provided.toLowerCase(), expected)) return null;
 
-  const headerName = request.headers.get("x-partner-name")?.trim() ?? "";
-  const isCryptopop = secretEnvNames?.some((n) => n.includes("CRYPTOPOP")) || /cryptopop/i.test(headerName);
-  // Normalize wallet names so "BeeKeeper" and "Beekeeper Wallet" map to one partner.
-  const partnerName = /beekeeper/i.test(headerName)
-    ? "Beekeeper Wallet"
-    : isCryptopop
-      ? "CryptoPop Wallet"
-      : headerName || "Beekeeper Wallet";
+  // Partner identity comes only from which endpoint/secret verified the request —
+  // never from a header the caller controls, so one wallet can't act as another.
+  const isCryptopop = secretEnvNames?.some((n) => n.includes("CRYPTOPOP")) ?? false;
+  const partnerName = isCryptopop ? "CryptoPop Wallet" : "Beekeeper Wallet";
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   const { data: existing } = await supabaseAdmin
