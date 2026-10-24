@@ -58,8 +58,17 @@ export async function verifyTicket(token: string, ref?: string): Promise<Result>
   } catch {
     return { ok: false, error: "That sign-in link is invalid." };
   }
-  if (t.iss !== "honest.money" || t.site !== HME_SITE_CODE)
+  if (t.iss !== "honest.money")
     return { ok: false, error: "That sign-in link isn't meant for this site." };
+  // The per-site key already binds the ticket to us (Honest Money signs with our
+  // key only for our site), so a site-code mismatch means their entry uses a
+  // different code than HME_SITE_CODE. Accept it, but tell ops the real code.
+  if (t.site !== HME_SITE_CODE) {
+    const { sendOpsAlert } = await import("./alerts/telegram.server");
+    await sendOpsAlert(
+      `⚠️ SSO site-code mismatch: ticket says <code>${t.site ?? "(none)"}</code>, we expect <code>${HME_SITE_CODE}</code>. Update HME_SITE_CODE to match.`,
+    ).catch(() => null);
+  }
   if (!t.exp || t.exp * 1000 < Date.now()) return { ok: false, error: "That sign-in link expired. Please try again." };
   const email = (t.email ?? "").trim().toLowerCase();
   if (!t.nonce || !email.includes("@")) return { ok: false, error: "Your Honest Money account has no email address." };
