@@ -1,10 +1,14 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-type Ticket = { minerId?: string; email?: string; exp?: number; nonce?: string; redirect?: string };
+type Ticket = { iss?: string; site?: string; minerId?: string; email?: string; exp?: number; nonce?: string; redirect?: string };
 type Result = { ok: true; tokenHash: string; next: string } | { ok: false; error: string };
 
+/** Our stable site code at Honest Money (Admin → Ecosystem → SSO sites). */
+export const HME_SITE_CODE = "vectorpay";
+
 export function hmeSecret() {
-  return process.env["HME_HMAC_SECRET"] || process.env["HME_ECOSYSTEM"] || "";
+  // Per-site key (HME_ECOSYSTEM) is the current standard; HME_HMAC_SECRET is the legacy shared key.
+  return process.env["HME_ECOSYSTEM"] || process.env["HME_HMAC_SECRET"] || "";
 }
 
 export function safeEqual(a: string, b: string) {
@@ -31,8 +35,8 @@ export async function sendHubEvent(body: Record<string, unknown>) {
   if (!key) return;
   await fetch("https://honest.money/api/public/hub/events", {
     method: "POST",
-    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-    body: JSON.stringify({ service: "vectorpay", ...body }),
+    headers: { authorization: `Bearer ${key}`, "content-type": "application/json", "x-hme-site": HME_SITE_CODE },
+    body: JSON.stringify({ service: HME_SITE_CODE, ...body }),
   }).catch(() => null);
 }
 
@@ -54,6 +58,8 @@ export async function verifyTicket(token: string, ref?: string): Promise<Result>
   } catch {
     return { ok: false, error: "That sign-in link is invalid." };
   }
+  if (t.iss !== "honest.money" || t.site !== HME_SITE_CODE)
+    return { ok: false, error: "That sign-in link isn't meant for this site." };
   if (!t.exp || t.exp * 1000 < Date.now()) return { ok: false, error: "That sign-in link expired. Please try again." };
   const email = (t.email ?? "").trim().toLowerCase();
   if (!t.nonce || !email.includes("@")) return { ok: false, error: "Your Honest Money account has no email address." };
