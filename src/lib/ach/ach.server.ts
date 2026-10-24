@@ -51,7 +51,15 @@ export type AccessLogEntry = {
 };
 
 const FIELDS =
-  "id, direction, status, status_history, merchant_name, merchant_email, asset, asset_amount, usd_amount, fee_usd, external_reference, bank_summary, sealed_bank, risk_decision, authorized_at, ach_batch_id, ach_exported_at, occurred_at";
+  "id, direction, status, status_history, merchant_name, merchant_email, asset, asset_amount, usd_amount, fee_usd, external_reference, bank_summary, sealed_bank, risk_decision, authorized_at, ach_batch_id, ach_exported_at, occurred_at, payload";
+
+/** Cash-outs pay only the verified deposit minus fee; buys debit the order amount. */
+function achAmount(row: any): number {
+  if (row.direction !== "cashout") return Number(row.usd_amount);
+  const v = Number((row.payload ?? {}).verified_payout_usd);
+  if (!Number.isFinite(v) || v <= 0) throw new Error("This cash-out has no verified deposit yet — don't pay it until deposits are verified.");
+  return v;
+}
 
 export async function requireAdmin(context: Ctx) {
   const { data } = await context.supabase.rpc("has_role", {
@@ -100,7 +108,7 @@ export async function revealBankDetails(id: string, reason: string, actorId: str
     reference: row.external_reference,
     action: "reveal_bank_details",
     actor_id: actorId,
-    detail: { reason, mask: summary.mask ?? null, amount: Number(row.usd_amount) },
+    detail: { reason, mask: summary.mask ?? null, amount: row.direction === "cashout" ? Number((row.payload ?? {}).verified_payout_usd ?? 0) : Number(row.usd_amount) },
   });
 
   return {
@@ -110,7 +118,7 @@ export async function revealBankDetails(id: string, reason: string, actorId: str
     accountType: bank.subtype ?? summary.subtype ?? null,
     accountNumber: bank.account,
     routingNumber: bank.routing,
-    amount: Number(row.usd_amount),
+    amount: row.direction === "cashout" ? Number((row.payload ?? {}).verified_payout_usd ?? 0) : Number(row.usd_amount),
     status: row.status as string,
   };
 }
@@ -180,7 +188,7 @@ export async function buildBatch(
       routing: bank.routing,
       account: bank.account,
       accountType: bank.subtype ?? summary.subtype ?? null,
-      amount: Number(r.usd_amount),
+      amount: achAmount(r),
       individualName: (bank.holderNames ?? summary.holderNames ?? [r.merchant_name])[0] ?? r.merchant_name,
       individualId: (r.external_reference ?? r.id) as string,
     };
