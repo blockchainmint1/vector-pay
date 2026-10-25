@@ -115,7 +115,7 @@ export type ReconRow = Holding & { credited: number; pending: number; difference
 
 /** Balances per chain/asset vs. what the ledger says we credited. */
 export async function treasuryReport(admin: Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"]) {
-  const addrs = allDepositAddresses();
+  const addrs = await allDepositAddresses();
   const jobs: Promise<Holding[]>[] = [];
   for (const chain of ["eth", "base", "bsc"]) if (addrs[chain]) jobs.push(evmHoldings(chain, addrs[chain]!));
   if (addrs["tron"]) jobs.push(tronHoldings(addrs["tron"]!));

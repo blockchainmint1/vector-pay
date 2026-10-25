@@ -50,12 +50,12 @@ function env(name: string): string {
   return process.env[name] ?? "";
 }
 
-export function depositAddresses(): Record<string, string> {
+export async function depositAddresses(): Promise<Record<string, string>> {
   return allDepositAddresses();
 }
 
-export function checkoutStatus() {
-  const chains = Object.keys(depositAddresses());
+export async function checkoutStatus() {
+  const chains = Object.keys(await depositAddresses());
   return {
     bankLinking: plaidConfigured() && sealConfigured(),
     payouts: plaidConfigured() && sealConfigured() && chains.length > 0,
@@ -535,7 +535,7 @@ async function payoutWithBank(
 
 
   const chain = (order.chain ?? order.asset ?? "").toLowerCase();
-  const address = depositAddresses()[chain];
+  const address = (await depositAddresses())[chain];
   if (!address) {
     throw new Error(
       `Payouts aren't open for ${order.asset ?? "this asset"} yet. Please contact the trade desk.`,

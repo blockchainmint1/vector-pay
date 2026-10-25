@@ -43,6 +43,13 @@
       "when": 1791488369370,
       "tag": "0005_sso_nonces",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792926066565,
+      "tag": "0006_treasury_xpubs",
+      "breakpoints": true
     }
   ]
 }

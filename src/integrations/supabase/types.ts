@@ -620,6 +620,36 @@ export type Database = {
         }
         Relationships: []
       }
+      treasury_xpubs: {
+        Row: {
+          added_by: string | null
+          address: string
+          chain: string
+          fingerprint: string | null
+          path: string
+          updated_at: string
+          xpub: string
+        }
+        Insert: {
+          added_by?: string | null
+          address: string
+          chain: string
+          fingerprint?: string | null
+          path: string
+          updated_at?: string
+          xpub: string
+        }
+        Update: {
+          added_by?: string | null
+          address?: string
+          chain?: string
+          fingerprint?: string | null
+          path?: string
+          updated_at?: string
+          xpub?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string

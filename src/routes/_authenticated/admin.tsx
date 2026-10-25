@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AdminIntegrations } from "@/components/site/AdminIntegrations";
 import { AchOperations } from "@/components/site/AchOperations";
 import { AdminCustomers } from "@/components/site/AdminCustomers";
+import { VaultXpubLink } from "@/components/site/VaultXpubLink";
 import { revealAchDetails } from "@/lib/ach/ach.functions";
 import {
   createCryptoTransaction,
@@ -623,7 +624,7 @@ function DepositAddressesPanel() {
       </p>
       <dl className="mt-2 space-y-1 text-xs">
         {Object.entries(addrs).map(([k, v]) => (
-          <Row key={k} k={k} v={v} />
+          <Row key={k} k={k} v={`${v}  · from ${({ vault: "HME Vault", seed: "SEED secret", override: "manual override" } as Record<string, string>)[q.data?.sources[k] ?? ""] ?? "?"}`} />
         ))}
       </dl>
       {Object.keys(addrs).length ? (
@@ -638,8 +639,9 @@ function DepositAddressesPanel() {
           </button>
         </div>
       ) : (
-        <p className="mt-2 text-xs text-destructive">{q.isLoading ? "Loading…" : "No addresses — check the SEED secret."}</p>
+        <p className="mt-2 text-xs text-destructive">{q.isLoading ? "Loading…" : "No addresses yet — link HME Vault below."}</p>
       )}
+      {q.data && <VaultXpubLink seedConfigured={q.data.seedConfigured} linked={q.data.vault.length > 0} />}
     </section>
   );
 }

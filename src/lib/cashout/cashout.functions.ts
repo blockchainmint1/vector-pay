@@ -36,8 +36,58 @@ export const getDepositAddresses = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertAdmin(context);
-    const { allDepositAddresses } = await import("./deposit-addresses.server");
-    return { addresses: allDepositAddresses() };
+    const m = await import("./deposit-addresses.server");
+    const withSource = await m.depositAddressesWithSource();
+    const { data: vault } = await context.supabase.from("treasury_xpubs").select("chain, path, fingerprint, address, updated_at");
+    return {
+      addresses: Object.fromEntries(Object.entries(withSource).map(([k, v]) => [k, v.address])),
+      sources: Object.fromEntries(Object.entries(withSource).map(([k, v]) => [k, v.source])),
+      vault: vault ?? [],
+      seedConfigured: m.seedConfigured(),
+    };
+  });
+
+const pairingSchema = z.object({ pairing: z.string().min(10).max(20000), confirmReplace: z.boolean().default(false) });
+
+/** Check an HME Vault pairing and show which addresses it would produce. Saves nothing. */
+export const previewVaultPairing = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => pairingSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const m = await import("./deposit-addresses.server");
+    const parsed = m.parsePairing(data.pairing);
+    const current = await m.allDepositAddresses();
+    const next = m.chainAddresses(Object.fromEntries(parsed.keys.map((k) => [k.chain, k.address])));
+    const changes = Object.entries(next).map(([chain, address]) => ({
+      chain,
+      address,
+      current: current[chain] ?? null,
+      changed: !!current[chain] && current[chain]!.toLowerCase() !== address.toLowerCase(),
+    }));
+    return { fingerprint: parsed.fingerprint, changes };
+  });
+
+/** Store the vault's public xpubs; addresses then come from them instead of the SEED secret. */
+export const saveVaultPairing = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => pairingSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const m = await import("./deposit-addresses.server");
+    const parsed = m.parsePairing(data.pairing);
+    const current = await m.allDepositAddresses();
+    const next = m.chainAddresses(Object.fromEntries(parsed.keys.map((k) => [k.chain, k.address])));
+    const changed = Object.entries(next).filter(([c, a]) => current[c] && current[c]!.toLowerCase() !== a.toLowerCase());
+    if (changed.length && !data.confirmReplace)
+      throw new Error("These keys produce different receiving addresses than the ones in use. Confirm the replacement first.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const now = new Date().toISOString();
+    const { error } = await supabaseAdmin.from("treasury_xpubs").upsert(
+      parsed.keys.map((k) => ({ chain: k.chain, xpub: k.xpub, path: k.path, address: k.address, fingerprint: parsed.fingerprint, added_by: context.userId, updated_at: now })),
+    );
+    if (error) throw new Error(error.message);
+    return { saved: parsed.keys.length, replaced: changed.map(([c]) => c) };
   });
 
 /** Live treasury balances reconciled against credited deposits. */
