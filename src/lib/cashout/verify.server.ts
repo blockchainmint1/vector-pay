@@ -51,8 +51,8 @@ const DEFAULT_RPC: Record<string, string> = {
   bsc: "https://bsc-rpc.publicnode.com",
 };
 
-export function depositAddressFor(chain: string): string | null {
-  return allDepositAddresses()[chain] ?? null;
+export async function depositAddressFor(chain: string): Promise<string | null> {
+  return (await allDepositAddresses())[chain] ?? null;
 }
 
 export function buildProofMessage(ref: string, t: IncomingTransfer): string {
@@ -352,7 +352,7 @@ async function verifyOne(admin: Admin, ref: string, createdAt: string, row: Tran
   const to = row.to_address ?? "";
 
   // 1. Our deposit address
-  const ours = depositAddressFor(row.chain);
+  const ours = await depositAddressFor(row.chain);
   const toOk = !!ours && (EVM_CHAINS.includes(row.chain as never) ? ours.toLowerCase() === to.toLowerCase() : ours === to);
   add({ id: "deposit_address", label: "Sent to our deposit address", status: toOk ? "pass" : "fail", detail: ours ? to : "No deposit address configured for this chain" });
 
