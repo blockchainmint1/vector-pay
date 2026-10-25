@@ -18,3 +18,4 @@
 - Checkout links can't set or swap a cash-out payout bank on linked-account orders or orders that already have one; checkout email verification counts for 30 minutes only — why: a leaked link must not redirect payouts.
 - Wallet partner identity is fixed by the endpoint/secret that verified the request, never by request headers.
 - App emails use the server-only AWS SES transport with one recipient per call and no automatic retries; Cloud auth emails retain the managed hook because custom Cloud auth delivery is unsupported.
+- Treasury deposit addresses come from public xpubs linked from HME Vault (treasury_xpubs, admin-only, written only via saveVaultPairing), with CASHOUT_DEPOSIT_ADDRESSES as override and SEED only as legacy fallback; saving keys that change an in-use address requires explicit confirmation — why: the site must never need spending keys, and a silent address swap would strand deposits.
