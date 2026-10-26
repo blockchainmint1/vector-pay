@@ -123,12 +123,12 @@ function Index() {
               >
                 Learn More
               </a>
-              <Link
-                to="/contact"
+              <a
+                href="#contact"
                 className="inline-flex h-11 items-center justify-center rounded-md border border-background/30 bg-background/10 px-8 text-sm font-semibold text-background backdrop-blur-sm transition-colors hover:bg-background/20"
               >
                 Contact Us
-              </Link>
+              </a>
             </div>
           </div>
         </div>
