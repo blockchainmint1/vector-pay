@@ -24,7 +24,6 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as SanctionsRouteImport } from './routes/sanctions'
-import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SsoRouteImport } from './routes/sso'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
@@ -112,11 +111,6 @@ const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
 const SanctionsRoute = SanctionsRouteImport.update({
   id: '/sanctions',
   path: '/sanctions',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ServicesRoute = ServicesRouteImport.update({
-  id: '/services',
-  path: '/services',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SsoRoute = SsoRouteImport.update({
@@ -207,7 +201,6 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/sanctions': typeof SanctionsRoute
-  '/services': typeof ServicesRoute
   '/sso': typeof SsoRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
@@ -238,7 +231,6 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/sanctions': typeof SanctionsRoute
-  '/services': typeof ServicesRoute
   '/sso': typeof SsoRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
@@ -271,7 +263,6 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/sanctions': typeof SanctionsRoute
-  '/services': typeof ServicesRoute
   '/sso': typeof SsoRoute
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
@@ -304,7 +295,6 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/privacy-policy'
     | '/sanctions'
-    | '/services'
     | '/sso'
     | '/terms'
     | '/admin'
@@ -335,7 +325,6 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/privacy-policy'
     | '/sanctions'
-    | '/services'
     | '/sso'
     | '/terms'
     | '/admin'
@@ -367,7 +356,6 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/privacy-policy'
     | '/sanctions'
-    | '/services'
     | '/sso'
     | '/terms'
     | '/_authenticated/admin'
@@ -400,7 +388,6 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   SanctionsRoute: typeof SanctionsRoute
-  ServicesRoute: typeof ServicesRoute
   SsoRoute: typeof SsoRoute
   TermsRoute: typeof TermsRoute
   ApiPublicBeekeeperRoute: typeof ApiPublicBeekeeperRoute
@@ -519,13 +506,6 @@ declare module '@tanstack/react-router' {
       path: '/sanctions'
       fullPath: '/sanctions'
       preLoaderRoute: typeof SanctionsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/services': {
-      id: '/services'
-      path: '/services'
-      fullPath: '/services'
-      preLoaderRoute: typeof ServicesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sso': {
@@ -670,7 +650,6 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   PrivacyPolicyRoute: PrivacyPolicyRoute,
   SanctionsRoute: SanctionsRoute,
-  ServicesRoute: ServicesRoute,
   SsoRoute: SsoRoute,
   TermsRoute: TermsRoute,
   ApiPublicBeekeeperRoute: ApiPublicBeekeeperRoute,

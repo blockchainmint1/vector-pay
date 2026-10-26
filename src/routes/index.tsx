@@ -117,12 +117,12 @@ function Index() {
             </p>
 
             <div className="flex flex-col justify-center gap-4 sm:flex-row">
-              <Link
-                to="/services"
+              <a
+                href="#services"
                 className="inline-flex h-11 items-center justify-center rounded-md bg-gold px-8 text-sm font-semibold text-gold-foreground shadow-strong transition-transform duration-300 hover:scale-105"
               >
                 Learn More
-              </Link>
+              </a>
               <Link
                 to="/contact"
                 className="inline-flex h-11 items-center justify-center rounded-md border border-background/30 bg-background/10 px-8 text-sm font-semibold text-background backdrop-blur-sm transition-colors hover:bg-background/20"
@@ -299,12 +299,12 @@ function Index() {
             Tell us what you sell and where. Decisions on complete applications are typically
             returned within two business days.
           </p>
-          <Link
-            to="/services"
+          <a
+            href="#contact"
             className="mt-8 inline-flex h-11 items-center justify-center rounded-md bg-gold px-8 text-sm font-semibold text-gold-foreground shadow-strong transition-transform duration-300 hover:scale-105"
           >
-            View Services
-          </Link>
+            Get Started
+          </a>
         </div>
       </section>
     </>
