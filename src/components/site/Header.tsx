@@ -17,12 +17,12 @@ export function Header() {
           >
             My account
           </Link>
-          <Link
-            to="/contact"
+          <a
+            href="/#contact"
             className="bg-gradient-primary inline-flex h-10 items-center justify-center rounded-md px-4 py-2 text-sm font-medium text-primary-foreground shadow-medium transition-opacity hover:opacity-90"
           >
             Get Started
-          </Link>
+          </a>
         </div>
       </nav>
     </header>
