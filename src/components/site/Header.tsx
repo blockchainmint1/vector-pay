@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
 const navItems = [
-  { to: "/", label: "Home" },
   { to: "/about", label: "About" },
   { to: "/contact", label: "Contact" },
 ] as const;
