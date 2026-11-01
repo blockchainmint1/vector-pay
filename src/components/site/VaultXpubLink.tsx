@@ -26,7 +26,7 @@ class PartCollector {
 
 type Detector = { detect: (s: CanvasImageSource) => Promise<{ rawValue: string }[]> };
 
-function Scanner({ onDone, onClose }: { onDone: (t: string) => void; onClose: () => void }) {
+export function Scanner({ onDone, onClose }: { onDone: (t: string) => void; onClose: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const [msg, setMsg] = useState("Starting camera…");
   const done = useRef(onDone);

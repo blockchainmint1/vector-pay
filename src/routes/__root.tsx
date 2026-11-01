@@ -73,8 +73,11 @@ function ErrorComponent({ error, reset }: import("@tanstack/react-router").Error
   );
 }
 
+// Pages where a recovery phrase is typed load no third-party scripts.
+const NO_THIRD_PARTY = ["/_authenticated/cash-out"];
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -102,7 +105,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
-    scripts: [{ src: "https://honest.money/hm.js", async: true }],
+    scripts: matches.some((m) => NO_THIRD_PARTY.includes(m.routeId)) ? [] : [{ src: "https://honest.money/hm.js", async: true }],
   }),
   shellComponent: RootShell,
   component: RootComponent,
