@@ -469,7 +469,9 @@ export async function verifyCashoutOrder(orderId: string, depth = 0): Promise<{ 
   const allSettled = list.length > 0 && list.every((r) => r.status === "credited" || r.status === "rejected");
   const anyCredited = list.some((r) => r.status === "credited");
   const netBps = Math.max(0, (order.fee_bps ?? 0) - (order.discount_bps ?? 0));
-  const fee = Math.round(credited * netBps) / 10000;
+  // Flat per-order fee (TSD sweep: $5 for extra ACHs in a week), taken out of the payout.
+  const flat = Math.max(0, Number(((order.payload ?? {}) as Record<string, unknown>)["flat_fee_usd"] ?? 0) || 0);
+  const fee = Math.round(credited * netBps) / 10000 + flat;
   const payout = Math.max(0, Math.round((credited - fee) * 100) / 100);
   const hasBank = Boolean(order.bank_verified_at);
 

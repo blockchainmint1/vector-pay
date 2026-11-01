@@ -26,7 +26,7 @@ class PartCollector {
 
 type Detector = { detect: (s: CanvasImageSource) => Promise<{ rawValue: string }[]> };
 
-function Scanner({ onDone, onClose }: { onDone: (t: string) => void; onClose: () => void }) {
+export function Scanner({ onDone, onClose, hint }: { onDone: (t: string) => void; onClose: () => void; hint?: string }) {
   const video = useRef<HTMLVideoElement>(null);
   const [msg, setMsg] = useState("Starting camera…");
   const done = useRef(onDone);
@@ -50,14 +50,14 @@ function Scanner({ onDone, onClose }: { onDone: (t: string) => void; onClose: ()
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
       } catch {
-        setMsg("Camera unavailable — paste the pairing text instead.");
+        setMsg(hint ? "Camera unavailable — type the words instead." : "Camera unavailable — paste the pairing text instead.");
         return;
       }
       const v = video.current;
       if (stop || !v) return;
       v.srcObject = stream;
       await v.play().catch(() => undefined);
-      setMsg("Point the camera at the HME Vault watch-only QR.");
+      setMsg(hint ?? "Point the camera at the HME Vault watch-only QR.");
       const canvas = document.createElement("canvas");
       const ctx = canvas.getContext("2d", { willReadFrequently: true });
       const tick = async () => {

@@ -652,3 +652,22 @@ export async function reportDeposit(input: {
   });
   return getOrder(order.reference);
 }
+
+/**
+ * Signed-in account cash-out (TSD sweep): attach the account's default bank.
+ * Server-only; the caller has already verified the order belongs to `userId`.
+ */
+export async function attachAccountBank(reference: string, userId: string): Promise<AuthorizeResult> {
+  const row = await loadRow(reference);
+  if (row['customer_user_id'] !== userId) throw new Error("This cash-out isn't on your account.");
+  const { defaultBankFor } = await import("@/lib/account/links.server");
+  const saved = await defaultBankFor(userId);
+  if (!saved) throw new Error("Link a payout bank on your account first.");
+  const bank = unseal<SealedBank>(saved.sealed_bank);
+  return payoutWithBank(
+    row,
+    bank,
+    ["Customer signed in to VectorPay and authorized this TSD cash-out to their default payout bank."],
+    "Account default payout bank",
+  );
+}
