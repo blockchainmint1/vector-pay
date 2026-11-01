@@ -82,7 +82,13 @@ function Dashboard() {
               {a?.profile ? `Hi, ${a.profile.full_name.split(" ")[0]}` : "Your VectorPay account"}
             </h1>
           </div>
-          <button onClick={signOut} className={ghost}>Sign out</button>
+          <div className="flex gap-2">
+            {a?.profile && a.banks.length > 0 && (
+              // Full page load on purpose: the cash-out page runs with no third-party scripts.
+              <a href="/cash-out" className={btn}>Cash out TSD</a>
+            )}
+            <button onClick={signOut} className={ghost}>Sign out</button>
+          </div>
         </div>
 
         {account.isLoading ? (
