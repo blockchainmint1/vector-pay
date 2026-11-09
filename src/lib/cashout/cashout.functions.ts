@@ -31,6 +31,57 @@ export const recheckCashoutDeposits = createServerFn({ method: "POST" })
     return verifyCashoutOrder(data.id);
   });
 
+/** Ops approves a TSD sweep that held for review (payout over the threshold). */
+export const approveSweepReview = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => idSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: o } = await supabaseAdmin
+      .from("crypto_transactions")
+      .select("id, status, source, payload, status_history")
+      .eq("id", data.id)
+      .single();
+    if (!o || o.source !== "vectorpay_sweep") throw new Error("Not a sweep order.");
+    if ((o.status as string) !== "review") throw new Error("This order isn't waiting for review.");
+    const payload = { ...((o.payload ?? {}) as Record<string, unknown>), review_approved: true, review_approved_by: context.userId };
+    const history = [
+      ...(Array.isArray(o.status_history) ? (o.status_history as unknown[]) : []),
+      { status: "review", at: new Date().toISOString(), by: "console", note: "Ops approved the payout" },
+    ];
+    const { error } = await supabaseAdmin
+      .from("crypto_transactions")
+      .update({ payload: payload as never, status_history: history as never })
+      .eq("id", data.id);
+    if (error) throw new Error(error.message);
+    const { verifyCashoutOrder } = await import("./verify.server");
+    return verifyCashoutOrder(data.id);
+  });
+
+/** Ops retries attaching the customer's account bank after a sweep broadcast
+ *  succeeded but the automatic bank attach failed (bank_attach_failed). */
+export const attachSweepBank = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => idSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: o } = await supabaseAdmin
+      .from("crypto_transactions")
+      .select("id, source, external_reference, customer_user_id, payload")
+      .eq("id", data.id)
+      .single();
+    if (!o || o.source !== "vectorpay_sweep" || !o.external_reference || !o.customer_user_id)
+      throw new Error("Not a sweep order with a customer account.");
+    const { attachAccountBank } = await import("@/lib/plaid/checkout.server");
+    await attachAccountBank(o.external_reference, o.customer_user_id);
+    const payload = { ...((o.payload ?? {}) as Record<string, unknown>) };
+    delete payload["bank_attach_failed"];
+    await supabaseAdmin.from("crypto_transactions").update({ payload: payload as never }).eq("id", data.id);
+    return { ok: true as const };
+  });
+
 /** Public deposit addresses only — paste these into Beekeeper's CASHOUT_DEPOSIT_ADDRESSES. */
 export const getDepositAddresses = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

@@ -25,7 +25,22 @@ const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === "serverFn",
 });
 
+// The TSD sweep page takes a recovery phrase: it must never be framed, because
+// a same-origin iframe is fully scriptable by the parent page. Route-level
+// headers() don't apply on this ssr:false route, so set them here.
+const frameGuardMiddleware = createMiddleware().server(async ({ next, request }) => {
+  const result = await next();
+  if (new URL(request.url).pathname === "/cash-out") {
+    const res = (result as { response?: Response }).response;
+    if (res instanceof Response) {
+      res.headers.set("x-frame-options", "DENY");
+      res.headers.set("content-security-policy", "frame-ancestors 'none'");
+    }
+  }
+  return result;
+});
+
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],
-  requestMiddleware: [errorMiddleware, csrfMiddleware],
+  requestMiddleware: [errorMiddleware, csrfMiddleware, frameGuardMiddleware],
 }));

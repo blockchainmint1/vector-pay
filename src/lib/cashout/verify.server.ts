@@ -504,8 +504,16 @@ export async function verifyCashoutOrder(orderId: string, depth = 0): Promise<{ 
     let note = "";
     let wireStatus = "";
     if (allSettled && anyCredited && hasBank) {
-      next = "paying";
-      note = `Deposits verified: $${credited.toFixed(2)} credited, payout $${payout.toFixed(2)}`;
+      const pl = (order.payload ?? {}) as Record<string, unknown>;
+      if (pl["review_required"] && !pl["review_approved"]) {
+        // Sweep over the review threshold: money is verified and the bank is
+        // attached, but a human must approve before the order can pay out.
+        next = "review";
+        note = `Deposits verified: $${credited.toFixed(2)} credited, payout $${payout.toFixed(2)} — over the review threshold, waiting for ops approval`;
+      } else {
+        next = "paying";
+        note = `Deposits verified: $${credited.toFixed(2)} credited, payout $${payout.toFixed(2)}`;
+      }
     } else if (needsBank) {
       next = "confirming";
       note = `NEEDS BANK: deposits credited ($${credited.toFixed(2)}) but the customer hasn't linked a payout bank`;
@@ -523,7 +531,7 @@ export async function verifyCashoutOrder(orderId: string, depth = 0): Promise<{ 
           status: next as never,
           status_history: [...history, { status: next, at: new Date().toISOString(), by: "deposit-verifier", note }] as never,
           // The one payout amount used everywhere: verified deposits minus fee.
-          ...(next === "paying"
+          ...(next === "paying" || next === "review"
             ? { payload: { ...((order.payload ?? {}) as Record<string, unknown>), verified_credited: credited, verified_fee_usd: fee, verified_payout_usd: payout } as never }
             : {}),
         })

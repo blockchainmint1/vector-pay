@@ -17,6 +17,7 @@ const COPY: Record<'topup' | 'cashout', Record<string, Copy>> = {
     pending: { headline: 'We received your cash-out', message: 'Open checkout to choose the bank account we’ll pay.', step: 1, cta: 'checkout' },
     awaiting_deposit: { headline: 'Payout bank confirmed', message: 'Your bank is set. Your wallet sends the coins to us — we’ll email you as soon as they arrive.', step: 2 },
     confirming: { headline: 'We see your coins', message: 'Your transfer is on-chain and waiting for confirmations.', step: 2 },
+    review: { headline: 'Your cash-out is in a quick review', message: 'Your coins are confirmed. Because of the amount, a teammate is giving it a final look — we’ll email you as soon as your payout is on its way.', step: 3 },
     paying: { headline: 'Coins confirmed — payout coming', message: 'Your coins are confirmed. We’re sending your ACH credit now; it usually lands in 1–3 business days.', step: 3 },
     paid: { headline: 'Your payout has been sent', message: 'We sent your ACH credit. It usually lands in 1–3 business days.', step: 4 },
     completed: { headline: 'Your payout has been sent', message: 'We sent your ACH credit. It usually lands in 1–3 business days.', step: 4 },

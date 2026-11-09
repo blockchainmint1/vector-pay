@@ -12,6 +12,12 @@ import {
 } from "@/lib/cashout/sweep-tx";
 
 export const Route = createFileRoute("/_authenticated/cash-out")({
+  // The recovery phrase is typed on this page: it must never be framed by
+  // another page (a same-origin iframe would be fully scriptable).
+  headers: () => ({
+    "x-frame-options": "DENY",
+    "content-security-policy": "frame-ancestors 'none'",
+  }),
   head: () => ({
     meta: [
       { title: "Cash out TSD — VectorPay" },
@@ -36,7 +42,7 @@ const short = (s: string) => `${s.slice(0, 8)}…${s.slice(-6)}`;
 
 const STATUS: Record<string, string> = {
   pending: "Sending your TSD", awaiting_deposit: "Waiting for the network", confirming: "Confirming on the network",
-  paying: "Payout on its way to your bank", paid: "Paid", completed: "Complete", failed: "Didn't go through", cancelled: "Cancelled",
+  review: "Quick review in progress", paying: "Payout on its way to your bank", paid: "Paid", completed: "Complete", failed: "Didn't go through", cancelled: "Cancelled",
 };
 
 function CashOut() {
@@ -82,12 +88,14 @@ function CashOut() {
     const phrase = words.current?.value ?? "";
     if (!isValidMnemonic(phrase)) return setErr("Those words aren't a valid recovery phrase. Check spelling and order.");
     setBusy("check");
+    let k: ReturnType<typeof deriveTxcKey> | null = null;
     try {
-      const { address } = deriveTxcKey(phrase);
-      setPlan(await prepare({ data: { address } }));
+      k = deriveTxcKey(phrase);
+      setPlan(await prepare({ data: { address: k.address } }));
     } catch (e) {
       setErr((e as Error).message);
     } finally {
+      k?.privateKey.fill(0); // best-effort; JavaScript can't guarantee zeroing
       setBusy("");
     }
   }
@@ -139,9 +147,21 @@ function CashOut() {
               <Row k="Reference" v={done.reference} />
               <Row k="Network transfer" v={short(done.txid)} />
             </dl>
-            <p className="mt-4 text-sm text-muted-foreground">
-              We'll email you as it moves along. You can close this page — the order is also on your account.
-            </p>
+            {done.bankPending ? (
+              <p className="mt-4 text-sm text-gold">
+                Your transfer went through. We're finishing the bank link on our side — your payout is pending and
+                we'll email you as soon as it's on its way.
+              </p>
+            ) : done.review ? (
+              <p className="mt-4 text-sm text-muted-foreground">
+                Because of the amount, a teammate gives it a final look before the payout goes out — usually same day.
+                We'll email you as it moves along.
+              </p>
+            ) : (
+              <p className="mt-4 text-sm text-muted-foreground">
+                We'll email you as it moves along. You can close this page — the order is also on your account.
+              </p>
+            )}
           </Card>
         ) : (
           <>
@@ -208,7 +228,7 @@ function CashOut() {
                     </label>
                     <div className="mt-4 flex flex-wrap gap-2">
                       <button onClick={send} disabled={!agree || !!busy} className={btn}>{busy === "send" ? "Sending…" : "Send TSD & cash out"}</button>
-                      <button onClick={() => { setPlan(null); setAgree(false); }} disabled={!!busy} className={ghost}>Back</button>
+                      <button onClick={() => { setPlan(null); setAgree(false); wipe(); }} disabled={!!busy} className={ghost}>Back</button>
                     </div>
                   </>
                 )}

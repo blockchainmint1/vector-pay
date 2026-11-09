@@ -1,5 +1,5 @@
 import { signOutEverywhere } from "@/components/site/HonestMoneySignIn";
-import { getDepositAddresses, getTreasuryReport, listCashoutTransfers, recheckCashoutDeposits } from "@/lib/cashout/cashout.functions";
+import { approveSweepReview, attachSweepBank, getDepositAddresses, getTreasuryReport, listCashoutTransfers, recheckCashoutDeposits } from "@/lib/cashout/cashout.functions";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -744,6 +744,60 @@ function CashoutDeposits({ id }: { id: string }) {
   );
 }
 
+/** TSD sweep ops actions: approve a payout that held for review, or retry the
+ *  account-bank attach after it failed post-broadcast. */
+function SweepOrderActions({ row }: { row: Record<string, unknown> }) {
+  const approve = useServerFn(approveSweepReview);
+  const attach = useServerFn(attachSweepBank);
+  const qc = useQueryClient();
+  const payload = (row['payload'] ?? {}) as Record<string, unknown>;
+  const isSweep = row['source'] === "vectorpay_sweep";
+  const inReview = isSweep && row['status'] === "review";
+  const bankFailed = isSweep && Boolean(payload['bank_attach_failed']);
+  const m = useMutation({
+    mutationFn: async (kind: "approve" | "attach") =>
+      kind === "approve" ? approve({ data: { id: String(row['id']) } }) : attach({ data: { id: String(row['id']) } }),
+    onSuccess: () => void qc.invalidateQueries(),
+  });
+  if (!inReview && !bankFailed) return null;
+  return (
+    <section className="rounded-md border border-gold/50 bg-gold/10 p-3">
+      {inReview ? (
+        <p className="text-foreground">
+          This sweep is over the review threshold. Verified payout due:{" "}
+          <strong>${Number(payload['verified_payout_usd'] ?? 0).toFixed(2)}</strong>. Check the deposits above, then approve.
+        </p>
+      ) : null}
+      {bankFailed ? (
+        <p className="text-foreground">The transfer broadcast succeeded but the customer's bank didn't attach. Retry it here.</p>
+      ) : null}
+      <div className="mt-2 flex flex-wrap gap-2">
+        {inReview ? (
+          <button
+            type="button"
+            onClick={() => m.mutate("approve")}
+            disabled={m.isPending}
+            className="rounded-md border border-input px-3 py-1 text-sm text-foreground hover:border-accent disabled:opacity-50"
+          >
+            {m.isPending ? "Working…" : "Approve payout"}
+          </button>
+        ) : null}
+        {bankFailed ? (
+          <button
+            type="button"
+            onClick={() => m.mutate("attach")}
+            disabled={m.isPending}
+            className="rounded-md border border-input px-3 py-1 text-sm text-foreground hover:border-accent disabled:opacity-50"
+          >
+            {m.isPending ? "Working…" : "Attach account bank"}
+          </button>
+        ) : null}
+      </div>
+      {m.error ? <p className="mt-1 text-destructive">{(m.error as Error).message}</p> : null}
+    </section>
+  );
+}
+
 /** Bank/ACH verification data, wallet payload, and the on-chain fulfillment step. */
 function OrderDetails({
   row,
@@ -810,6 +864,7 @@ function OrderDetails({
         </section>
 
         {direction === "cashout" ? <CashoutDeposits id={String(row['id'])} /> : null}
+        {direction === "cashout" ? <SweepOrderActions row={row} /> : null}
 
         {checks.length > 0 ? (
           <section>

@@ -29,6 +29,7 @@ export async function alertNewOrder(o: {
   direction?: string | null;
   reference?: string | null; source?: string | null; name?: string | null; email?: string | null;
   asset?: string | null; assetAmount?: number | string | null; chain?: string | null; usd?: number | string | null; fee?: number | string | null;
+  note?: string | null;
 }) {
   const site = (process.env["SITE_URL"] ?? "https://vector-pay.com").replace(/\/$/, "");
   const fee = Number(o.fee ?? 0);
@@ -45,6 +46,7 @@ export async function alertNewOrder(o: {
       cashout
         ? `Payout due: $${(usd - fee).toFixed(2)} (fee $${fee.toFixed(2)})`
         : `Debit: $${usd.toFixed(2)} (fee $${fee.toFixed(2)})`,
+      ...(o.note ? [`⚠️ ${esc(o.note)}`] : []),
       `<a href="${site}/admin">Open admin</a>`,
     ].join("\n"),
   );

@@ -50,6 +50,13 @@
       "when": 1792926066565,
       "tag": "0006_treasury_xpubs",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794249414588,
+      "tag": "0007_add_review_order_status",
+      "breakpoints": true
     }
   ]
 }

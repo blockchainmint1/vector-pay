@@ -8,6 +8,17 @@ import { checkSignedSweep, p2pkhScript, sweepProofMessage, tsdUnits, type SweepU
 import { sweepQuote, sweepWeekStart } from "./sweep-fee";
 
 export const SWEEP_SOURCE = "vectorpay_sweep";
+/** Sweeps with a payout above this wait for an ops review before "paying". */
+export const SWEEP_REVIEW_OVER_USD = 2500;
+
+// Best-effort per-isolate throttles: scantxoutset runs a full UTXO-set scan on
+// the node and blocks other RPC work (including the deposit verifier), so a
+// signed-in user must not be able to trigger it in a tight loop.
+const lastPrepare = new Map<string, number>();
+const PREPARE_COOLDOWN_MS = 20_000;
+type ScanResult = { unspents: { txid: string; vout: number; scriptPubKey: string; amount: number }[] };
+const scanCache = new Map<string, { at: number; scan: ScanResult }>();
+const SCAN_CACHE_MS = 60_000;
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -64,6 +75,9 @@ async function accountBasics(userId: string) {
 
 export async function prepareSweep(userId: string, address: string) {
   p2pkhScript(address); // throws for non-TEXITcoin addresses
+  const last = lastPrepare.get(userId) ?? 0;
+  if (Date.now() - last < PREPARE_COOLDOWN_MS) throw new Error("Give it a few seconds before checking again.");
+  lastPrepare.set(userId, Date.now());
   const { profile, bank } = await accountBasics(userId);
   if (!profile) throw new Error("Add your name and address on your account first.");
   if (!bank) throw new Error("Link a payout bank on your account first.");
@@ -71,10 +85,12 @@ export async function prepareSweep(userId: string, address: string) {
   if (address === deposit) throw new Error("That's VectorPay's own address.");
 
   const balance = await tsdBalance(address);
-  let scan: { unspents: { txid: string; vout: number; scriptPubKey: string; amount: number }[] } | null = null;
+  const cached = scanCache.get(address);
+  let scan: ScanResult | null = cached && Date.now() - cached.at < SCAN_CACHE_MS ? cached.scan : null;
   for (let i = 0; i < 3 && !scan; i++) {
     try {
-      scan = await txcRpc("scantxoutset", ["start", [`addr(${address})`]]);
+      scan = await txcRpc<ScanResult>("scantxoutset", ["start", [`addr(${address})`]]);
+      scanCache.set(address, { at: Date.now(), scan });
     } catch (e) {
       if (!/in progress/i.test((e as Error).message) || i === 2) throw new Error("Couldn't read the wallet balance right now. Please try again in a minute.");
       await new Promise((r) => setTimeout(r, 4000));
@@ -125,6 +141,11 @@ export async function submitSweep(
   if (units <= 0n || units !== tsdUnits(balance)) throw new Error("Your TSD balance changed. Please check it again.");
   const txid = checkSignedSweep(input.signedHex, { from: input.from, deposit, units });
 
+  // A signed transfer can only be submitted once, ever — a replay under a new
+  // reference would otherwise create a zombie order that never credits.
+  const { data: dup } = await db.from("cashout_transfers").select("id").eq("chain", "txc").eq("txid", txid).maybeSingle();
+  if (dup) throw new Error("This transfer was already submitted.");
+
   const { verifyTxcMessage, recordTransfers } = await import("./verify.server");
   const proof = sweepProofMessage(input.reference, input.from, deposit, txid);
   if (!verifyTxcMessage(input.from, proof, input.proofSignature)) throw new Error("Ownership proof didn't check out.");
@@ -136,6 +157,19 @@ export async function submitSweep(
 
   const now = new Date().toISOString();
   const email = (profile.email as string | null) ?? null;
+  const reviewRequired = quote.payout > SWEEP_REVIEW_OVER_USD;
+  const payload: Record<string, unknown> = {
+    sweep: true,
+    flat_fee_usd: quote.fee,
+    fee_rule: quote.free ? "free_weekly_ach" : "extra_ach_this_week",
+    week_start: prior.weekStart,
+    from_address: input.from,
+    ...(reviewRequired ? { review_required: true } : {}),
+    customer_address: {
+      line1: profile.address_line1, line2: profile.address_line2, city: profile.city,
+      state: profile.state, postal_code: profile.postal_code, country: profile.country ?? "US",
+    },
+  };
   const { data: order, error } = await db
     .from("crypto_transactions")
     .insert({
@@ -157,17 +191,7 @@ export async function submitSweep(
       customer_verified_at: now,
       onchain_txid: txid,
       deposit_address: deposit,
-      payload: {
-        sweep: true,
-        flat_fee_usd: quote.fee,
-        fee_rule: quote.free ? "free_weekly_ach" : "extra_ach_this_week",
-        week_start: prior.weekStart,
-        from_address: input.from,
-        customer_address: {
-          line1: profile.address_line1, line2: profile.address_line2, city: profile.city,
-          state: profile.state, postal_code: profile.postal_code, country: profile.country ?? "US",
-        },
-      } as never,
+      payload: payload as never,
       occurred_at: now,
       status_history: [{ status: "pending", at: now, by: "customer", note: "TSD sweep signed in the customer's browser" }] as never,
     })
@@ -191,13 +215,34 @@ export async function submitSweep(
       .from("crypto_transactions")
       .update({ status: "failed", status_history: [{ status: "pending", at: now, by: "customer" }, { status: "failed", at: new Date().toISOString(), by: "sweep", note: `Broadcast refused: ${msg.slice(0, 200)}` }] as never })
       .eq("id", order.id);
-    await db.from("cashout_transfers").update({ status: "rejected" }).eq("transaction_id", order.id);
+    // The transaction never existed on chain, so delete the transfer rows:
+    // the customer's retry signs the identical txid, and a rejected row left
+    // behind would block that txid from ever being credited.
+    await db.from("cashout_transfers").delete().eq("transaction_id", order.id);
     throw new Error("The TEXITcoin network didn't accept the transfer, so nothing was sent. Please try again.");
   }
 
-  // Attach the account's default bank (also runs the deposit verifier).
-  const { attachAccountBank } = await import("@/lib/plaid/checkout.server");
-  await attachAccountBank(input.reference, userId);
+  // Attach the account's default bank (also runs the deposit verifier). The
+  // coins have already moved at this point, so a failure here must NOT surface
+  // as an order failure — flag it for ops and tell the customer it's pending.
+  let bankPending = false;
+  try {
+    const { attachAccountBank } = await import("@/lib/plaid/checkout.server");
+    await attachAccountBank(input.reference, userId);
+  } catch (e) {
+    bankPending = true;
+    console.error("[sweep] bank attach failed", e);
+    await db
+      .from("crypto_transactions")
+      .update({
+        payload: { ...payload, bank_attach_failed: true } as never,
+        status_history: [
+          { status: "pending", at: now, by: "customer", note: "TSD sweep signed in the customer's browser" },
+          { status: "pending", at: new Date().toISOString(), by: "sweep", note: `Transfer broadcast but bank attach failed: ${(e as Error).message.slice(0, 200)} — attach the account bank from /admin` },
+        ] as never,
+      })
+      .eq("id", order.id);
+  }
 
   try {
     const { emailOrderUpdate } = await import("@/lib/email-templates/order-emails.server");
@@ -210,11 +255,15 @@ export async function submitSweep(
     await alertNewOrder({
       direction: "cashout", reference: input.reference, source: "VectorPay TSD sweep", name: profile.full_name, email,
       asset: "TSD", assetAmount: tsdAmount, chain: "txc", usd: tsdAmount, fee: quote.fee,
+      note: [
+        reviewRequired ? `Over $${SWEEP_REVIEW_OVER_USD} — holds for ops review before paying` : null,
+        bankPending ? "Bank attach FAILED — attach the account bank from /admin" : null,
+      ].filter(Boolean).join(" · ") || null,
     });
   } catch (e) {
     console.error("[sweep] alert failed", e);
   }
-  return { reference: input.reference, txid, fee: quote.fee, payout: quote.payout, bank: { institution: bank.institution, mask: bank.mask } };
+  return { reference: input.reference, txid, fee: quote.fee, payout: quote.payout, bankPending, review: reviewRequired, bank: { institution: bank.institution, mask: bank.mask } };
 }
 
 /** Customer-owned sweep status; re-checks the chain while it's still open. */

@@ -13,5 +13,6 @@
 - [ ] Beekeeper: build "Link VectorPay" scanner + call /api/public/beekeeper/link (blocked on Beekeeper)
 - [ ] Retire per-order checkout identity step once wallets link accounts
 - [x] TSD sweep cash-out at /cash-out (browser-only seed signing, 1 free ACH per Sun–Sat week, $5 after, no 1%)
+- [x] Audit round 2 fixes: retry-strands-coins bug, bank-attach catch + admin retry, >$2,500 ops review gate, scantxoutset throttle/cache, frame-ancestors DENY on /cash-out, txid replay rejection, test script
 - [ ] Live test TSD sweep with a funded wallet holding a little TXC for network fees (Bobby)
-- [ ] External security review of TSD sweep page before publication (auditor)
+- [ ] External security re-review of TSD sweep page after round-2 fixes, before publication (auditor)
