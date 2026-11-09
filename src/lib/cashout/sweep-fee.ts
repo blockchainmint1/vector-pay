@@ -41,3 +41,8 @@ export function sweepQuote(tsdAmount: number, priorThisWeek: number) {
   const payout = Math.max(0, Math.round((tsdAmount - fee) * 100) / 100);
   return { fee, payout, free: fee === 0 };
 }
+
+/** Review trigger: this order alone, or the customer's rolling 7-day total including it, is over the threshold. */
+export function sweepNeedsReview(orderPayout: number, prior7DayPayouts: number, threshold = 2500) {
+  return orderPayout > threshold || prior7DayPayouts + orderPayout > threshold;
+}

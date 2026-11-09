@@ -4,7 +4,7 @@ import { z } from "zod";
 
 const createSchema = z.object({
   direction: z.enum(["topup", "cashout"]),
-  status: z.enum(["pending", "verifying", "debit_submitted", "settled", "returned", "awaiting_deposit", "confirming", "paying", "paid", "completed", "failed", "cancelled"]).default("completed"),
+  status: z.enum(["pending", "verifying", "debit_submitted", "settled", "returned", "awaiting_deposit", "confirming", "paying", "paid", "completed", "failed", "cancelled", "review"]).default("completed"),
   merchantName: z.string().trim().min(1).max(200),
   merchantEmail: z.string().trim().email().max(200).or(z.literal("")).optional().default(""),
   asset: z.string().trim().min(1).max(20).default("USDT"),
@@ -19,14 +19,14 @@ const createSchema = z.object({
 
 const updateSchema = z.object({
   id: z.string().uuid(),
-  status: z.enum(["pending", "verifying", "debit_submitted", "settled", "returned", "awaiting_deposit", "confirming", "paying", "paid", "completed", "failed", "cancelled"]),
+  status: z.enum(["pending", "verifying", "debit_submitted", "settled", "returned", "awaiting_deposit", "confirming", "paying", "paid", "completed", "failed", "cancelled", "review"]),
 });
 
 const fulfillSchema = z.object({
   id: z.string().uuid(),
   txid: z.string().trim().min(4).max(200),
   status: z
-    .enum(["pending", "verifying", "debit_submitted", "settled", "returned", "awaiting_deposit", "confirming", "paying", "paid", "completed", "failed", "cancelled"])
+    .enum(["pending", "verifying", "debit_submitted", "settled", "returned", "awaiting_deposit", "confirming", "paying", "paid", "completed", "failed", "cancelled", "review"])
     .optional(),
   notes: z.string().trim().max(2000).optional(),
 });

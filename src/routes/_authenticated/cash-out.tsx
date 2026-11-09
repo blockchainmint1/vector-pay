@@ -17,6 +17,7 @@ export const Route = createFileRoute("/_authenticated/cash-out")({
   headers: () => ({
     "x-frame-options": "DENY",
     "content-security-policy": "frame-ancestors 'none'",
+    "referrer-policy": "no-referrer",
   }),
   head: () => ({
     meta: [

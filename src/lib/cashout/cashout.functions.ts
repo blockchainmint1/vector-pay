@@ -45,10 +45,10 @@ export const approveSweepReview = createServerFn({ method: "POST" })
       .single();
     if (!o || o.source !== "vectorpay_sweep") throw new Error("Not a sweep order.");
     if ((o.status as string) !== "review") throw new Error("This order isn't waiting for review.");
-    const payload = { ...((o.payload ?? {}) as Record<string, unknown>), review_approved: true, review_approved_by: context.userId };
+    const payload = { ...((o.payload ?? {}) as Record<string, unknown>), review_approved: true, review_approved_by: context.userId, review_approved_at: new Date().toISOString() };
     const history = [
       ...(Array.isArray(o.status_history) ? (o.status_history as unknown[]) : []),
-      { status: "review", at: new Date().toISOString(), by: "console", note: "Ops approved the payout" },
+      { status: "review", at: new Date().toISOString(), by: "console", by_user: context.userId, note: "Ops approved the payout" },
     ];
     const { error } = await supabaseAdmin
       .from("crypto_transactions")

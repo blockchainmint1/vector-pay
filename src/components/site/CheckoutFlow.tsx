@@ -588,6 +588,7 @@ function statusLabel(status: string) {
     cancelled: "Cancelled",
     awaiting_deposit: "Awaiting deposit",
     confirming: "Confirming transfer",
+    review: "Final review",
     paying: "Payout sending",
     paid: "Paid",
   };

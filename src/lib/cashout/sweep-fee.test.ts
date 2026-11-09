@@ -26,3 +26,10 @@ describe("sweep cash-out pricing", () => {
     expect(sweepWeekStart(new Date("2026-11-08T06:30:00Z")).toISOString()).toBe("2026-11-01T06:00:00.000Z");
   });
 });
+
+import { sweepNeedsReview } from "./sweep-fee";
+describe("sweep review trigger ($2,500)", () => {
+  it("reviews a single order over $2,500", () => expect(sweepNeedsReview(2500.01, 0)).toBe(true));
+  it("does not review a lone $2,400 order", () => expect(sweepNeedsReview(2400, 0)).toBe(false));
+  it("reviews the second $2,400 order in 7 days", () => expect(sweepNeedsReview(2400, 2400)).toBe(true));
+});

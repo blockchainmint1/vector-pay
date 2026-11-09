@@ -514,6 +514,11 @@ export async function verifyCashoutOrder(orderId: string, depth = 0): Promise<{ 
         next = "paying";
         note = `Deposits verified: $${credited.toFixed(2)} credited, payout $${payout.toFixed(2)}`;
       }
+    } else if (needsBank && order.source === "vectorpay_sweep") {
+      // Account order: there is no checkout link the customer could use, so
+      // never send the "add a payout bank" notice — ops attaches from /admin.
+      next = "confirming";
+      note = `BANK ATTACH NEEDED: deposits credited ($${credited.toFixed(2)}) — attach the account bank from /admin`;
     } else if (needsBank) {
       next = "confirming";
       note = `NEEDS BANK: deposits credited ($${credited.toFixed(2)}) but the customer hasn't linked a payout bank`;

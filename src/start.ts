@@ -35,6 +35,7 @@ const frameGuardMiddleware = createMiddleware().server(async ({ next, request })
     if (res instanceof Response) {
       res.headers.set("x-frame-options", "DENY");
       res.headers.set("content-security-policy", "frame-ancestors 'none'");
+      res.headers.set("referrer-policy", "no-referrer");
     }
   }
   return result;

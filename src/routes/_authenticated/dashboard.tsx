@@ -49,7 +49,7 @@ const input = "w-full rounded-md border border-input bg-background px-3 py-2 tex
 const STATUS_LABEL: Record<string, string> = {
   pending: "Started", verifying: "Under review", debit_submitted: "Bank debit sent", settled: "Funds settled",
   returned: "Bank returned", awaiting_deposit: "Waiting for coins", confirming: "Confirming on chain",
-  paying: "Payout on its way", paid: "Paid", completed: "Complete", failed: "Failed", cancelled: "Cancelled",
+  review: "Final review", paying: "Payout on its way", paid: "Paid", completed: "Complete", failed: "Failed", cancelled: "Cancelled",
 };
 const TRANSFER_LABEL: Record<string, string> = {
   pending: "Waiting for coins", confirming: "Confirming on chain", credited: "Received", rejected: "Not accepted",
