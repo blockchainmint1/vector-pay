@@ -144,7 +144,7 @@ export async function treasuryReport(admin: Awaited<typeof import("@/integration
     .from("crypto_transactions")
     .select("usd_amount, fee_usd, status")
     .eq("direction", "cashout")
-    .in("status", ["confirming", "paying"]);
+    .in("status", ["confirming", "review", "paying"]);
   const payoutsOwedUsd = (owed ?? []).reduce((s, o) => s + Number(o.usd_amount ?? 0) - Number(o.fee_usd ?? 0), 0);
 
   return { addresses: addrs, recon, payoutsOwedUsd, ordersOwed: owed?.length ?? 0, checkedAt: new Date().toISOString() };

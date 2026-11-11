@@ -19,6 +19,11 @@ const PREPARE_COOLDOWN_MS = 20_000;
 type ScanResult = { unspents: { txid: string; vout: number; scriptPubKey: string; amount: number }[] };
 const scanCache = new Map<string, { at: number; scan: ScanResult }>();
 const SCAN_CACHE_MS = 60_000;
+const MAX_CACHE_ENTRIES = 500;
+/** Keep the in-memory throttle maps bounded (oldest entries dropped first). */
+function capMap<K, V>(m: Map<K, V>) {
+  while (m.size > MAX_CACHE_ENTRIES) m.delete(m.keys().next().value as K);
+}
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -40,6 +45,8 @@ async function txcRpc<T>(method: string, params: unknown[]): Promise<T> {
     body: JSON.stringify({ jsonrpc: "1.0", id: "vp-sweep", method, params }),
     signal: AbortSignal.timeout(30_000),
   });
+  // A bad login is a definite failure, not an unknown outcome.
+  if (res.status === 401 || res.status === 403) throw new RpcRefused(`TEXITcoin node rejected our login (HTTP ${res.status})`);
   const j = (await res.json()) as { result: T; error: { message: string; code?: number } | null };
   if (j.error) throw new RpcRefused(j.error.message);
   return j.result;
@@ -104,7 +111,7 @@ export async function prepareSweep(userId: string, address: string) {
   p2pkhScript(address); // throws for non-TEXITcoin addresses
   const last = lastPrepare.get(userId) ?? 0;
   if (Date.now() - last < PREPARE_COOLDOWN_MS) throw new Error("Give it a few seconds before checking again.");
-  lastPrepare.set(userId, Date.now());
+  lastPrepare.set(userId, Date.now()); capMap(lastPrepare);
   const { profile, bank } = await accountBasics(userId);
   if (!profile) throw new Error("Add your name and address on your account first.");
   if (!bank) throw new Error("Link a payout bank on your account first.");
@@ -117,7 +124,7 @@ export async function prepareSweep(userId: string, address: string) {
   for (let i = 0; i < 3 && !scan; i++) {
     try {
       scan = await txcRpc<ScanResult>("scantxoutset", ["start", [`addr(${address})`]]);
-      scanCache.set(address, { at: Date.now(), scan });
+      scanCache.set(address, { at: Date.now(), scan }); capMap(scanCache);
     } catch (e) {
       if (!/in progress/i.test((e as Error).message) || i === 2) throw new Error("Couldn't read the wallet balance right now. Please try again in a minute.");
       await new Promise((r) => setTimeout(r, 4000));

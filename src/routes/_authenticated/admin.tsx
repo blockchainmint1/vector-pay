@@ -41,13 +41,14 @@ type Status =
   | "returned"
   | "awaiting_deposit"
   | "confirming"
+  | "review"
   | "paying"
   | "paid"
   | "completed"
   | "failed"
   | "cancelled";
 
-const statuses: Status[] = ["pending", "verifying", "debit_submitted", "settled", "returned", "awaiting_deposit", "confirming", "paying", "paid", "completed", "failed", "cancelled"];
+const statuses: Status[] = ["pending", "verifying", "debit_submitted", "settled", "returned", "awaiting_deposit", "confirming", "review", "paying", "paid", "completed", "failed", "cancelled"];
 
 const emptyForm = {
   direction: "topup" as Direction,
@@ -753,7 +754,9 @@ function SweepOrderActions({ row }: { row: Record<string, unknown> }) {
   const payload = (row['payload'] ?? {}) as Record<string, unknown>;
   const isSweep = row['source'] === "vectorpay_sweep";
   const inReview = isSweep && row['status'] === "review";
-  const bankFailed = isSweep && Boolean(payload['bank_attach_failed']);
+  const history = Array.isArray(row['status_history']) ? (row['status_history'] as { note?: string }[]) : [];
+  const attachNeeded = isSweep && !row['bank_summary'] && history.some((h) => String(h.note ?? "").startsWith("BANK ATTACH NEEDED"));
+  const bankFailed = isSweep && (Boolean(payload['bank_attach_failed']) || attachNeeded);
   const m = useMutation({
     mutationFn: async (kind: "approve" | "attach") =>
       kind === "approve" ? approve({ data: { id: String(row['id']) } }) : attach({ data: { id: String(row['id']) } }),

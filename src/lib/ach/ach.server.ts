@@ -99,6 +99,9 @@ export async function revealBankDetails(id: string, reason: string, actorId: str
   const { data: row, error } = await db.from("crypto_transactions").select(FIELDS).eq("id", id).single();
   if (error) throw new Error(error.message);
   if (!row.sealed_bank) throw new Error("This order has no verified bank account yet.");
+  if (row.direction === "cashout" && !["paying", "paid", "completed"].includes(String(row.status))) {
+    throw new Error("Bank details unlock only once this cash-out is approved for payout (status \"paying\").");
+  }
 
   const bank = unseal<SealedBank>(row.sealed_bank as string);
   const summary = (row.bank_summary ?? {}) as BankSummary;

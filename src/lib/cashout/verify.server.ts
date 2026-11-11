@@ -233,7 +233,9 @@ async function txcRpc<T>(method: string, params: unknown[]): Promise<T> {
       authorization: "Basic " + Buffer.from(`${user}:${pass}`).toString("base64"),
     },
     body: JSON.stringify({ jsonrpc: "1.0", id: "vp", method, params }),
+    signal: AbortSignal.timeout(30_000),
   });
+  if (res.status === 401 || res.status === 403) throw new Error(`TEXITcoin node rejected our login (HTTP ${res.status})`);
   const json = (await res.json()) as { result: T; error: { message: string } | null };
   if (json.error) throw new Error(json.error.message);
   return json.result;
