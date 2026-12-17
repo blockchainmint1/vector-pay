@@ -19,16 +19,17 @@ export type Database = {
           action: string
           actor_id: string | null
           created_at: string
-          detail: Json
+          detail: NonNullable<Json>
           id: string
           reference: string | null
           transaction_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
           created_at?: string
-          detail?: Json
+          detail?: NonNullable<Json>
           id?: string
           reference?: string | null
           transaction_id?: string | null
@@ -37,7 +38,7 @@ export type Database = {
           action?: string
           actor_id?: string | null
           created_at?: string
-          detail?: Json
+          detail?: NonNullable<Json>
           id?: string
           reference?: string | null
           transaction_id?: string | null
@@ -64,6 +65,7 @@ export type Database = {
           total_cents: number
           transaction_ids: string[]
         }
+        ComputedFields: never
         Insert: {
           batch_number: number
           created_at?: string
@@ -100,6 +102,7 @@ export type Database = {
           last_used_at: string | null
           name: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           callback_secret?: string | null
@@ -128,7 +131,7 @@ export type Database = {
         Row: {
           asset: string
           chain: string
-          checks: Json
+          checks: NonNullable<Json>
           claimed_amount: number | null
           claimed_usd: number | null
           created_at: string
@@ -144,10 +147,11 @@ export type Database = {
           updated_at: string
           verified_at: string | null
         }
+        ComputedFields: never
         Insert: {
           asset: string
           chain: string
-          checks?: Json
+          checks?: NonNullable<Json>
           claimed_amount?: number | null
           claimed_usd?: number | null
           created_at?: string
@@ -166,7 +170,7 @@ export type Database = {
         Update: {
           asset?: string
           chain?: string
-          checks?: Json
+          checks?: NonNullable<Json>
           claimed_amount?: number | null
           claimed_usd?: number | null
           created_at?: string
@@ -204,6 +208,7 @@ export type Database = {
           transaction_id: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           code_hash: string
@@ -248,6 +253,7 @@ export type Database = {
           payload: Json | null
           phone: string | null
         }
+        ComputedFields: never
         Insert: {
           business_name?: string | null
           created_at?: string
@@ -309,11 +315,12 @@ export type Database = {
           sealed_bank: string | null
           source: string
           status: Database["public"]["Enums"]["crypto_tx_status"]
-          status_history: Json
+          status_history: NonNullable<Json>
           updated_at: string
           usd_amount: number
           wallet_customer_id: string | null
         }
+        ComputedFields: never
         Insert: {
           accepted_disclaimers?: Json | null
           account_ref?: string | null
@@ -350,7 +357,7 @@ export type Database = {
           sealed_bank?: string | null
           source?: string
           status?: Database["public"]["Enums"]["crypto_tx_status"]
-          status_history?: Json
+          status_history?: NonNullable<Json>
           updated_at?: string
           usd_amount?: number
           wallet_customer_id?: string | null
@@ -391,7 +398,7 @@ export type Database = {
           sealed_bank?: string | null
           source?: string
           status?: Database["public"]["Enums"]["crypto_tx_status"]
-          status_history?: Json
+          status_history?: NonNullable<Json>
           updated_at?: string
           usd_amount?: number
           wallet_customer_id?: string | null
@@ -436,6 +443,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           holder_names?: string[]
@@ -482,6 +490,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           address_line1: string
           address_line2?: string | null
@@ -521,6 +530,7 @@ export type Database = {
           notes: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_ref: string
           created_at?: string
@@ -560,6 +570,7 @@ export type Database = {
           subtype: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_ref: string
           api_client_id: string
@@ -608,6 +619,7 @@ export type Database = {
           nonce: string
           used_at: string
         }
+        ComputedFields: never
         Insert: {
           member_id?: string | null
           nonce: string
@@ -630,6 +642,7 @@ export type Database = {
           updated_at: string
           xpub: string
         }
+        ComputedFields: never
         Insert: {
           added_by?: string | null
           address: string
@@ -657,6 +670,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -688,6 +702,7 @@ export type Database = {
           state: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_ref: string
           address_line1: string
@@ -741,6 +756,7 @@ export type Database = {
           used_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           code_hash: string
@@ -780,6 +796,7 @@ export type Database = {
           revoked_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           account_ref: string
           api_client_id: string
