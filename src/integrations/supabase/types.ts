@@ -935,6 +935,18 @@ export type Database = {
         }
         Returns: string
       }
+      embed_setup_create_session: {
+        Args: {
+          _account_ref: string
+          _api_client_id: string
+          _expires_at: string
+          _max_daily: number
+          _token_hash: string
+          _user_id: string
+          _wallet_address: string
+        }
+        Returns: string
+      }
       embed_setup_send_code: {
         Args: {
           _code_expires_at: string

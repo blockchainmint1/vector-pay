@@ -14,6 +14,8 @@ export const MAX_CODES_PER_SESSION = 5;
 /** Shared across every session and server instance; a fresh link cannot reset these. */
 export const MAX_CODES_PER_EMAIL_PER_HOUR = 5;
 export const MAX_CODE_ATTEMPTS_PER_EMAIL = 10;
+/** New setup windows per wallet customer in a rolling 24 hours, across all servers. */
+export const MAX_SETUP_SESSIONS_PER_DAY = 10;
 
 export type SetupStep = "expired" | "identify" | "bank" | "done";
 

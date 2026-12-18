@@ -14,6 +14,7 @@ import {
   MAX_CODE_ATTEMPTS_PER_EMAIL,
   MAX_CODES_PER_EMAIL_PER_HOUR,
   MAX_CODES_PER_SESSION,
+  MAX_SETUP_SESSIONS_PER_DAY,
   SESSION_TTL_MS,
   cleanAccountRef,
   cleanWalletAddress,
@@ -59,29 +60,32 @@ const EXPIRED: SetupState = { step: "expired", known: false, emailHint: null, ba
 
 /* ─── wallet server → start a session ──────────────────────────────── */
 
+class SetupSessionDailyLimitError extends Error {}
+
 export async function createSetupSession(apiClientId: string, accountRef: string, walletAddress: string) {
   const db = await admin();
-  const now = new Date();
-  // One live session per wallet ID: starting again closes the earlier ones.
-  await db
-    .from("embed_setup_sessions")
-    .update({ revoked_at: now.toISOString() })
-    .eq("api_client_id", apiClientId)
-    .eq("account_ref", accountRef)
-    .is("revoked_at", null)
-    .is("completed_at", null);
   const linked = await findLinkedCustomer(apiClientId, accountRef);
   const token = randomBytes(32).toString("base64url");
-  const expiresAt = new Date(now.getTime() + SESSION_TTL_MS).toISOString();
-  const { error } = await db.from("embed_setup_sessions").insert({
-    token_hash: tokenHash(token),
-    api_client_id: apiClientId,
-    account_ref: accountRef,
-    wallet_address: walletAddress,
-    user_id: linked?.userId ?? null,
-    expires_at: expiresAt,
+  const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
+  // One transaction counts recent starts, revokes earlier unfinished windows,
+  // and inserts the new one. A fresh link cannot reset the daily allowance.
+  const { data: gate, error } = await db.rpc("embed_setup_create_session", {
+    _token_hash: tokenHash(token),
+    _api_client_id: apiClientId,
+    _account_ref: accountRef,
+    _wallet_address: walletAddress,
+    // SQL accepts NULL for a not-yet-linked customer; generated RPC argument
+    // types do not express nullable parameters.
+    _user_id: (linked?.userId ?? null) as never,
+    _expires_at: expiresAt,
+    _max_daily: MAX_SETUP_SESSIONS_PER_DAY,
   });
-  if (error) throw new Error(error.message);
+  if (error) {
+    console.error("embed setup session gate failed", error.message);
+    throw new Error("Couldn't start bank setup. Please try again.");
+  }
+  if (gate === "daily_limit") throw new SetupSessionDailyLimitError();
+  if (gate !== "ok") throw new Error("Couldn't start bank setup. Please try again.");
   return { setup_url: setupUrl(token), expires_at: expiresAt };
 }
 
@@ -108,6 +112,9 @@ export function createWalletSetupHandler(secretEnvNames?: string[]) {
     try {
       return json(await createSetupSession(client.id, accountRef, wallet));
     } catch (e) {
+      if (e instanceof SetupSessionDailyLimitError) {
+        return json({ error: "daily_limit", message: "Too many setup windows were started for this wallet customer. Please try again later." }, 429);
+      }
       console.error("embed setup session failed", e);
       return json({ error: "setup_unavailable" }, 500);
     }
