@@ -17,7 +17,6 @@ import {
   cleanWalletAddress,
   nextStep,
   setupUrl,
-  setupWalletFor,
   type SetupStep,
 } from "./setup-rules";
 
@@ -239,13 +238,10 @@ export async function confirmSetupCode(token: string, code: string) {
   const linked = await findLinkedCustomer(s.api_client_id, s.account_ref);
   let userId: string;
   if (linked) {
-    // The code went to that account's own email, so this is its owner.
+    // The code went to that account's own email, so this is its owner. Never
+    // write setup_wallet here: only the session that created the link may set
+    // it, including when an older code-made link has no wallet recorded.
     userId = linked.userId;
-    const { data: link } = await db.from("wallet_links").select("setup_wallet").eq("id", linked.linkId).maybeSingle();
-    await db
-      .from("wallet_links")
-      .update({ setup_wallet: setupWalletFor(link?.setup_wallet, s.wallet_address) })
-      .eq("id", linked.linkId);
   } else {
     userId = await accountForEmail(s.email);
     const p = s.pending_profile as CustomerProfile | null;

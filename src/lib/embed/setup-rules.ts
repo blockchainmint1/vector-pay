@@ -23,18 +23,11 @@ export type SetupStep = "expired" | "identify" | "bank" | "done";
  */
 export function nextStep(s: { live: boolean; linked: boolean; hasBank: boolean; proofOk: boolean }): SetupStep {
   if (!s.live) return "expired";
+  // Even "You're all set" confirms account and bank ownership. No linked
+  // account reaches a post-code screen without this browser's email proof.
+  if (!s.proofOk) return "identify";
   if (s.linked && s.hasBank) return "done";
-  if (s.proofOk) return "bank";
-  return "identify";
-}
-
-/**
- * The wallet address reported to BeeKeeper as "this wallet's own setup made the
- * link". Set once and never replaced: a later session from another wallet must
- * not be able to take over a customer ID.
- */
-export function setupWalletFor(existing: string | null | undefined, sessionWallet: string): string {
-  return existing && existing.trim() ? existing : sessionWallet;
+  return "bank";
 }
 
 /** A wallet's public address as sent by the wallet's server. */

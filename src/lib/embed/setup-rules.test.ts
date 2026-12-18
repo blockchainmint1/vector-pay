@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { cleanAccountRef, cleanWalletAddress, nextStep, setupUrl, setupWalletFor } from "./setup-rules";
+import { cleanAccountRef, cleanWalletAddress, nextStep, setupUrl } from "./setup-rules";
 
 describe("which screen the in-wallet setup form shows", () => {
   it("an expired or unknown session shows nothing useful", () => {
     expect(nextStep({ live: false, linked: true, hasBank: true, proofOk: true })).toBe("expired");
   });
-  it("a wallet ID linked to an account with a bank is all set", () => {
-    expect(nextStep({ live: true, linked: true, hasBank: true, proofOk: false })).toBe("done");
+  it("a linked account with a bank still proves its email before seeing all set", () => {
+    expect(nextStep({ live: true, linked: true, hasBank: true, proofOk: false })).toBe("identify");
+    expect(nextStep({ live: true, linked: true, hasBank: true, proofOk: true })).toBe("done");
   });
   it("linked without a bank still needs the emailed code before the bank step", () => {
     expect(nextStep({ live: true, linked: true, hasBank: false, proofOk: false })).toBe("identify");
@@ -14,15 +15,6 @@ describe("which screen the in-wallet setup form shows", () => {
   });
   it("a new wallet starts with details and the emailed code", () => {
     expect(nextStep({ live: true, linked: false, hasBank: false, proofOk: false })).toBe("identify");
-  });
-});
-
-describe("setup_wallet reported to BeeKeeper", () => {
-  it("is the session's wallet for a brand-new link", () => {
-    expect(setupWalletFor(null, "TNew")).toBe("TNew");
-  });
-  it("is never replaced by a later session from another wallet", () => {
-    expect(setupWalletFor("TOwner", "TSomeoneElse")).toBe("TOwner");
   });
 });
 

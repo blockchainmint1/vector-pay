@@ -2,7 +2,8 @@ import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/r
 
 import { renderErrorPage } from "./lib/error-page";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
-import { EMBED_PARENT_ORIGIN, EMBED_PATH } from "@/lib/embed/setup-rules";
+import { EMBED_PATH } from "@/lib/embed/setup-rules";
+import { frameAncestorsFor } from "@/lib/frame-policy";
 
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
   try {
@@ -26,29 +27,22 @@ const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === "serverFn",
 });
 
-// The TSD sweep page takes a recovery phrase: it must never be framed, because
-// a same-origin iframe is fully scriptable by the parent page. Route-level
-// headers() don't apply on this ssr:false route, so set them here.
+// Apply framing rules to every response. Public pages cannot be framed; the
+// bank setup page is BeeKeeper's only exception. Preview hosts instead allow
+// the editor, so this protection does not make the editor preview go blank.
 const frameGuardMiddleware = createMiddleware().server(async ({ next, request }) => {
   const result = await next();
-  const pathname = new URL(request.url).pathname;
-  // The bank setup form is the one page a wallet may show in a frame, and only
-  // BeeKeeper may do it. Its address carries a one-time token, so no referrer.
-  if (pathname === EMBED_PATH) {
-    const res = (result as { response?: Response }).response;
-    if (res instanceof Response) {
-      res.headers.delete("x-frame-options");
-      res.headers.set("content-security-policy", `frame-ancestors ${EMBED_PARENT_ORIGIN}`);
+  const url = new URL(request.url);
+  const res = (result as { response?: Response }).response;
+  if (res instanceof Response) {
+    const ancestors = frameAncestorsFor(url.hostname, url.pathname);
+    res.headers.set("content-security-policy", `frame-ancestors ${ancestors}`);
+    res.headers.delete("x-frame-options");
+    if (ancestors === "'none'") res.headers.set("x-frame-options", "DENY");
+    // The setup address carries a one-time token, so never send a referrer.
+    if (url.pathname === EMBED_PATH) {
       res.headers.set("referrer-policy", "no-referrer");
       res.headers.set("cache-control", "no-store");
-    }
-  }
-  if (pathname === "/cash-out") {
-    const res = (result as { response?: Response }).response;
-    if (res instanceof Response) {
-      res.headers.set("x-frame-options", "DENY");
-      res.headers.set("content-security-policy", "frame-ancestors 'none'");
-      res.headers.set("referrer-policy", "no-referrer");
     }
   }
   return result;
