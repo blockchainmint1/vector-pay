@@ -23,4 +23,5 @@
 - [x] Restored the managed auth-email package separately from the bank-setup work; unsigned webhook calls still return 401. Any future upgrade needs its own changelog review and webhook test
 - [ ] Review BeeKeeper setup retries so a repeated signed start cannot interrupt a customer's open form, without storing reusable session tokens
 - [ ] Add retention cleanup for expired setup sessions and older emailed-code records; remove disposable test sessions
+- [ ] Make setup email-code attempt counting atomic; the current check and increment are separate database operations (auditor code-pass item)
 - [ ] Show a clear "existing VectorPay account matched" message when an email merges a new wallet into an account that already has a bank
