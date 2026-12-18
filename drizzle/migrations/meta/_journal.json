@@ -64,6 +64,13 @@
       "when": 1797623843153,
       "tag": "0008_embed_setup_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797636021155,
+      "tag": "0009_protect_embed_setup_email_codes",
+      "breakpoints": true
     }
   ]
 }

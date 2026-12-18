@@ -519,6 +519,28 @@ export type Database = {
         }
         Relationships: []
       }
+      embed_setup_code_events: {
+        Row: {
+          created_at: string
+          email_hash: string
+          event_type: string
+          id: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email_hash: string
+          event_type: string
+          id?: never
+        }
+        Update: {
+          created_at?: string
+          email_hash?: string
+          event_type?: string
+          id?: never
+        }
+        Relationships: []
+      }
       embed_setup_sessions: {
         Row: {
           account_ref: string
@@ -903,6 +925,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      embed_setup_code_attempt: {
+        Args: {
+          _email_hash: string
+          _expected_code_hash: string
+          _max_email: number
+          _max_session: number
+          _session_id: string
+        }
+        Returns: string
+      }
+      embed_setup_send_code: {
+        Args: {
+          _code_expires_at: string
+          _code_hash: string
+          _email: string
+          _email_hash: string
+          _max_email: number
+          _max_session: number
+          _pending_profile: Json
+          _session_id: string
+        }
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

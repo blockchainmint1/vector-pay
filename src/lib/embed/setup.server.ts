@@ -11,6 +11,8 @@ import type { CustomerProfile } from "@/lib/plaid/customer.server";
 import {
   CODE_TTL_MS,
   MAX_CODE_ATTEMPTS,
+  MAX_CODE_ATTEMPTS_PER_EMAIL,
+  MAX_CODES_PER_EMAIL_PER_HOUR,
   MAX_CODES_PER_SESSION,
   SESSION_TTL_MS,
   cleanAccountRef,
@@ -31,6 +33,8 @@ const tokenHash = (t: string) => sha(`embed-setup:${t}`);
 const proofHash = (id: string, p: string) => sha(`embed-proof:${id}:${p}`);
 const codeHash = (id: string, c: string) => sha(`embed-code:${id}:${c}`);
 const normEmail = (e: string) => e.trim().toLowerCase();
+// The cross-session event log stores only this fingerprint, never the email.
+const emailHash = (e: string) => sha(`embed-email:${normEmail(e)}`);
 
 function same(a: string, b: string) {
   const x = Buffer.from(a), y = Buffer.from(b);
@@ -180,21 +184,30 @@ export async function sendSetupCode(token: string, profile?: CustomerProfile) {
   }
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   const db = await admin();
-  const { error } = await db
-    .from("embed_setup_sessions")
-    .update({
-      email,
-      pending_profile: pending as never,
-      code_hash: codeHash(s.id, code),
-      code_expires_at: new Date(Date.now() + CODE_TTL_MS).toISOString(),
-      code_attempts: 0,
-      codes_sent: s.codes_sent + 1,
-    })
-    .eq("id", s.id);
-  if (error) throw new Error("Couldn't send the code. Please try again.");
+  // One transaction checks and increments both counters. The per-email count
+  // covers every session and every server instance, so a fresh setup link or
+  // simultaneous requests cannot reset or overwrite it.
+  const { data: gate, error } = await db.rpc("embed_setup_send_code", {
+    _session_id: s.id,
+    _email: email,
+    _email_hash: emailHash(email),
+    _pending_profile: pending as never,
+    _code_hash: codeHash(s.id, code),
+    _code_expires_at: new Date(Date.now() + CODE_TTL_MS).toISOString(),
+    _max_session: MAX_CODES_PER_SESSION,
+    _max_email: MAX_CODES_PER_EMAIL_PER_HOUR,
+  });
+  if (error) {
+    console.error("embed setup code-send gate failed", error.message);
+    throw new Error("Couldn't send the code. Please try again.");
+  }
+  if (gate === "expired") throw new Error("This setup link expired. Go back to your wallet and start again.");
+  if (gate === "session_limit") throw new Error("Too many codes requested. Go back to your wallet and start the setup again.");
+  if (gate === "email_limit") throw new Error("Too many codes requested for this email. Please wait an hour and try again.");
+  if (gate !== "ok") throw new Error("Couldn't send the code. Please try again.");
   const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
   await sendTemplateEmail("checkout-code", email, {
-    idempotencyKey: `embed-code-${s.id}-${s.codes_sent + 1}`,
+    idempotencyKey: `embed-code-${s.id}-${sha(code).slice(0, 16)}`,
     templateData: {
       code,
       name: pending?.fullName.split(" ")[0] ?? undefined,
@@ -232,8 +245,24 @@ export async function confirmSetupCode(token: string, code: string) {
     throw new Error("That code expired. Request a new one.");
   }
   if (s.code_attempts >= MAX_CODE_ATTEMPTS) throw new Error("Too many wrong tries. Request a new code.");
+  // Consume an attempt before comparing, including for a correct code. The
+  // database increments atomically and enforces a shared per-email ceiling.
+  const { data: gate, error: gateError } = await db.rpc("embed_setup_code_attempt", {
+    _session_id: s.id,
+    _email_hash: emailHash(s.email),
+    _expected_code_hash: s.code_hash,
+    _max_session: MAX_CODE_ATTEMPTS,
+    _max_email: MAX_CODE_ATTEMPTS_PER_EMAIL,
+  });
+  if (gateError) {
+    console.error("embed setup code-attempt gate failed", gateError.message);
+    throw new Error("Couldn't check the code. Please try again.");
+  }
+  if (gate === "expired") throw new Error("That code expired. Request a new one.");
+  if (gate === "session_limit") throw new Error("Too many wrong tries. Request a new code.");
+  if (gate === "email_limit") throw new Error("Too many code checks for this email. Please wait 10 minutes and try again.");
+  if (gate !== "ok") throw new Error("Couldn't check the code. Please try again.");
   if (!same(s.code_hash, codeHash(s.id, code.trim()))) {
-    await db.from("embed_setup_sessions").update({ code_attempts: s.code_attempts + 1 }).eq("id", s.id);
     throw new Error("That code isn't right. Check the email and try again.");
   }
 

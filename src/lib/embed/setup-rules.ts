@@ -11,6 +11,9 @@ export const SESSION_TTL_MS = 30 * 60 * 1000;
 export const CODE_TTL_MS = 10 * 60 * 1000;
 export const MAX_CODE_ATTEMPTS = 5;
 export const MAX_CODES_PER_SESSION = 5;
+/** Shared across every session and server instance; a fresh link cannot reset these. */
+export const MAX_CODES_PER_EMAIL_PER_HOUR = 5;
+export const MAX_CODE_ATTEMPTS_PER_EMAIL = 10;
 
 export type SetupStep = "expired" | "identify" | "bank" | "done";
 

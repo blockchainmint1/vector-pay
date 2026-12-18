@@ -19,9 +19,11 @@
 - [x] In-wallet bank setup for BeeKeeper: signed setup endpoint, framed form at /embed/setup (details, email code, bank), `setup_wallet` in the link reply
 - [x] BeeKeeper updated setup rules: email proof before every linked-account screen; `setup_wallet` written only when its session creates the link; public pages deny framing except `/embed/setup`, with editor-only preview exceptions
 - [ ] Add `https://vector-pay.com/embed/setup` to Plaid's allowed redirect addresses (Bobby / whoever holds the Plaid dashboard)
+- [x] R-V1: enforce per-email code-send and code-guess limits across every setup session and server instance, with atomic database counters; fresh links cannot reset them
+- [ ] Independent auditor clearance of R-V1 before the in-wallet form is enabled or published (auditor)
 - [ ] Publish VectorPay after auditor clearance, then joint test with BeeKeeper: sandbox bank, a bank that signs in on its own site, iPhone Safari + home-screen icon
 - [x] Restored the managed auth-email package separately from the bank-setup work; unsigned webhook calls still return 401. Any future upgrade needs its own changelog review and webhook test
 - [ ] Review BeeKeeper setup retries so a repeated signed start cannot interrupt a customer's open form, without storing reusable session tokens
-- [ ] Add retention cleanup for expired setup sessions and older emailed-code records; remove disposable test sessions
-- [ ] Make setup email-code attempt counting atomic; the current check and increment are separate database operations (auditor code-pass item)
+- [ ] Add retention cleanup for expired setup sessions, older emailed-code records and expired code-limit events; remove disposable test sessions
+- [x] Make setup email-code sending and attempt counting atomic in database functions (R-V1)
 - [ ] Show a clear "existing VectorPay account matched" message when an email merges a new wallet into an account that already has a bank
