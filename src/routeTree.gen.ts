@@ -27,10 +27,12 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedCashOutRouteImport } from './routes/_authenticated/cash-out'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as EmbedSetupRouteImport } from './routes/embed.setup'
 import { Route as ApiPublicBeekeeperRouteImport } from './routes/api/public/beekeeper'
 import { Route as ApiPublicCryptopopRouteImport } from './routes/api/public/cryptopop'
 import { Route as ApiPublicOrdersRouteImport } from './routes/api/public/orders'
 import { Route as ApiPublicBeekeeperLinkRouteImport } from './routes/api/public/beekeeper_.link'
+import { Route as ApiPublicBeekeeperSetupRouteImport } from './routes/api/public/beekeeper_.setup'
 import { Route as ApiPublicCryptopopLinkRouteImport } from './routes/api/public/cryptopop_.link'
 import { Route as ApiPublicMinehmeProfileUpdateRouteImport } from './routes/api/public/minehme.profile-update'
 import { Route as ApiPublicOrdersIdRouteImport } from './routes/api/public/orders.$id'
@@ -127,6 +129,11 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const EmbedSetupRoute = EmbedSetupRouteImport.update({
+  id: '/embed/setup',
+  path: '/embed/setup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicBeekeeperRoute = ApiPublicBeekeeperRouteImport.update({
   id: '/api/public/beekeeper',
   path: '/api/public/beekeeper',
@@ -145,6 +152,11 @@ const ApiPublicOrdersRoute = ApiPublicOrdersRouteImport.update({
 const ApiPublicBeekeeperLinkRoute = ApiPublicBeekeeperLinkRouteImport.update({
   id: '/api/public/beekeeper_/link',
   path: '/api/public/beekeeper/link',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicBeekeeperSetupRoute = ApiPublicBeekeeperSetupRouteImport.update({
+  id: '/api/public/beekeeper_/setup',
+  path: '/api/public/beekeeper/setup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicCryptopopLinkRoute = ApiPublicCryptopopLinkRouteImport.update({
@@ -198,10 +210,12 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRoute
   '/cash-out': typeof AuthenticatedCashOutRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/embed/setup': typeof EmbedSetupRoute
   '/api/public/beekeeper': typeof ApiPublicBeekeeperRoute
   '/api/public/cryptopop': typeof ApiPublicCryptopopRoute
   '/api/public/orders': typeof ApiPublicOrdersRouteWithChildren
   '/api/public/beekeeper/link': typeof ApiPublicBeekeeperLinkRoute
+  '/api/public/beekeeper/setup': typeof ApiPublicBeekeeperSetupRoute
   '/api/public/cryptopop/link': typeof ApiPublicCryptopopLinkRoute
   '/api/public/minehme/profile-update': typeof ApiPublicMinehmeProfileUpdateRoute
   '/api/public/orders/$id': typeof ApiPublicOrdersIdRoute
@@ -227,10 +241,12 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminRoute
   '/cash-out': typeof AuthenticatedCashOutRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/embed/setup': typeof EmbedSetupRoute
   '/api/public/beekeeper': typeof ApiPublicBeekeeperRoute
   '/api/public/cryptopop': typeof ApiPublicCryptopopRoute
   '/api/public/orders': typeof ApiPublicOrdersRouteWithChildren
   '/api/public/beekeeper/link': typeof ApiPublicBeekeeperLinkRoute
+  '/api/public/beekeeper/setup': typeof ApiPublicBeekeeperSetupRoute
   '/api/public/cryptopop/link': typeof ApiPublicCryptopopLinkRoute
   '/api/public/minehme/profile-update': typeof ApiPublicMinehmeProfileUpdateRoute
   '/api/public/orders/$id': typeof ApiPublicOrdersIdRoute
@@ -258,10 +274,12 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/cash-out': typeof AuthenticatedCashOutRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/embed/setup': typeof EmbedSetupRoute
   '/api/public/beekeeper': typeof ApiPublicBeekeeperRoute
   '/api/public/cryptopop': typeof ApiPublicCryptopopRoute
   '/api/public/orders': typeof ApiPublicOrdersRouteWithChildren
   '/api/public/beekeeper_/link': typeof ApiPublicBeekeeperLinkRoute
+  '/api/public/beekeeper_/setup': typeof ApiPublicBeekeeperSetupRoute
   '/api/public/cryptopop_/link': typeof ApiPublicCryptopopLinkRoute
   '/api/public/minehme/profile-update': typeof ApiPublicMinehmeProfileUpdateRoute
   '/api/public/orders/$id': typeof ApiPublicOrdersIdRoute
@@ -289,10 +307,12 @@ export interface FileRouteTypes {
     | '/admin'
     | '/cash-out'
     | '/dashboard'
+    | '/embed/setup'
     | '/api/public/beekeeper'
     | '/api/public/cryptopop'
     | '/api/public/orders'
     | '/api/public/beekeeper/link'
+    | '/api/public/beekeeper/setup'
     | '/api/public/cryptopop/link'
     | '/api/public/minehme/profile-update'
     | '/api/public/orders/$id'
@@ -318,10 +338,12 @@ export interface FileRouteTypes {
     | '/admin'
     | '/cash-out'
     | '/dashboard'
+    | '/embed/setup'
     | '/api/public/beekeeper'
     | '/api/public/cryptopop'
     | '/api/public/orders'
     | '/api/public/beekeeper/link'
+    | '/api/public/beekeeper/setup'
     | '/api/public/cryptopop/link'
     | '/api/public/minehme/profile-update'
     | '/api/public/orders/$id'
@@ -348,10 +370,12 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/cash-out'
     | '/_authenticated/dashboard'
+    | '/embed/setup'
     | '/api/public/beekeeper'
     | '/api/public/cryptopop'
     | '/api/public/orders'
     | '/api/public/beekeeper_/link'
+    | '/api/public/beekeeper_/setup'
     | '/api/public/cryptopop_/link'
     | '/api/public/minehme/profile-update'
     | '/api/public/orders/$id'
@@ -376,10 +400,12 @@ export interface RootRouteChildren {
   SanctionsRoute: typeof SanctionsRoute
   SsoRoute: typeof SsoRoute
   TermsRoute: typeof TermsRoute
+  EmbedSetupRoute: typeof EmbedSetupRoute
   ApiPublicBeekeeperRoute: typeof ApiPublicBeekeeperRoute
   ApiPublicCryptopopRoute: typeof ApiPublicCryptopopRoute
   ApiPublicOrdersRoute: typeof ApiPublicOrdersRouteWithChildren
   ApiPublicBeekeeperLinkRoute: typeof ApiPublicBeekeeperLinkRoute
+  ApiPublicBeekeeperSetupRoute: typeof ApiPublicBeekeeperSetupRoute
   ApiPublicCryptopopLinkRoute: typeof ApiPublicCryptopopLinkRoute
   ApiPublicMinehmeProfileUpdateRoute: typeof ApiPublicMinehmeProfileUpdateRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
@@ -515,6 +541,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/embed/setup': {
+      id: '/embed/setup'
+      path: '/embed/setup'
+      fullPath: '/embed/setup'
+      preLoaderRoute: typeof EmbedSetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/beekeeper': {
       id: '/api/public/beekeeper'
       path: '/api/public/beekeeper'
@@ -541,6 +574,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/beekeeper/link'
       fullPath: '/api/public/beekeeper/link'
       preLoaderRoute: typeof ApiPublicBeekeeperLinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/beekeeper_/setup': {
+      id: '/api/public/beekeeper_/setup'
+      path: '/api/public/beekeeper/setup'
+      fullPath: '/api/public/beekeeper/setup'
+      preLoaderRoute: typeof ApiPublicBeekeeperSetupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/cryptopop_/link': {
@@ -631,10 +671,12 @@ const rootRouteChildren: RootRouteChildren = {
   SanctionsRoute: SanctionsRoute,
   SsoRoute: SsoRoute,
   TermsRoute: TermsRoute,
+  EmbedSetupRoute: EmbedSetupRoute,
   ApiPublicBeekeeperRoute: ApiPublicBeekeeperRoute,
   ApiPublicCryptopopRoute: ApiPublicCryptopopRoute,
   ApiPublicOrdersRoute: ApiPublicOrdersRouteWithChildren,
   ApiPublicBeekeeperLinkRoute: ApiPublicBeekeeperLinkRoute,
+  ApiPublicBeekeeperSetupRoute: ApiPublicBeekeeperSetupRoute,
   ApiPublicCryptopopLinkRoute: ApiPublicCryptopopLinkRoute,
   ApiPublicMinehmeProfileUpdateRoute: ApiPublicMinehmeProfileUpdateRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,

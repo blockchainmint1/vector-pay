@@ -519,6 +519,78 @@ export type Database = {
         }
         Relationships: []
       }
+      embed_setup_sessions: {
+        Row: {
+          account_ref: string
+          api_client_id: string
+          code_attempts: number
+          code_expires_at: string | null
+          code_hash: string | null
+          codes_sent: number
+          completed_at: string | null
+          created_at: string
+          email: string | null
+          expires_at: string
+          id: string
+          pending_profile: Json | null
+          proof_hash: string | null
+          revoked_at: string | null
+          token_hash: string
+          user_id: string | null
+          verified_at: string | null
+          wallet_address: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_ref: string
+          api_client_id: string
+          code_attempts?: number
+          code_expires_at?: string | null
+          code_hash?: string | null
+          codes_sent?: number
+          completed_at?: string | null
+          created_at?: string
+          email?: string | null
+          expires_at: string
+          id?: string
+          pending_profile?: Json | null
+          proof_hash?: string | null
+          revoked_at?: string | null
+          token_hash: string
+          user_id?: string | null
+          verified_at?: string | null
+          wallet_address: string
+        }
+        Update: {
+          account_ref?: string
+          api_client_id?: string
+          code_attempts?: number
+          code_expires_at?: string | null
+          code_hash?: string | null
+          codes_sent?: number
+          completed_at?: string | null
+          created_at?: string
+          email?: string | null
+          expires_at?: string
+          id?: string
+          pending_profile?: Json | null
+          proof_hash?: string | null
+          revoked_at?: string | null
+          token_hash?: string
+          user_id?: string | null
+          verified_at?: string | null
+          wallet_address?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "embed_setup_sessions_api_client_id_fkey"
+            columns: ["api_client_id"]
+            isOneToOne: false
+            referencedRelation: "api_clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fee_tiers: {
         Row: {
           account_ref: string
@@ -794,6 +866,7 @@ export type Database = {
           id: string
           linked_at: string
           revoked_at: string | null
+          setup_wallet: string | null
           user_id: string
         }
         ComputedFields: never
@@ -803,6 +876,7 @@ export type Database = {
           id?: string
           linked_at?: string
           revoked_at?: string | null
+          setup_wallet?: string | null
           user_id: string
         }
         Update: {
@@ -811,6 +885,7 @@ export type Database = {
           id?: string
           linked_at?: string
           revoked_at?: string | null
+          setup_wallet?: string | null
           user_id?: string
         }
         Relationships: [
@@ -835,6 +910,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      user_id_by_email: { Args: { _email: string }; Returns: string }
     }
     Enums: {
       app_role: "admin" | "staff"

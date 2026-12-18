@@ -1,0 +1,57 @@
+// Rules for the bank setup form shown inside a wallet (/embed/setup). Pure, so
+// they can be tested without a database.
+
+/** The only site allowed to show the setup form in a frame. */
+export const EMBED_PARENT_ORIGIN = "https://beekeeper.money";
+/** Where the form lives. BeeKeeper refuses any other address. */
+export const EMBED_SETUP_URL = "https://vector-pay.com/embed/setup";
+export const EMBED_PATH = "/embed/setup";
+
+export const SESSION_TTL_MS = 30 * 60 * 1000;
+export const CODE_TTL_MS = 10 * 60 * 1000;
+export const MAX_CODE_ATTEMPTS = 5;
+export const MAX_CODES_PER_SESSION = 5;
+
+export type SetupStep = "expired" | "identify" | "bank" | "done";
+
+/**
+ * Which screen the form shows.
+ * - A wallet ID that already has an account and a bank is finished.
+ * - The bank step opens only for the browser that confirmed the emailed code
+ *   in this session (it holds the proof).
+ * - Everyone else starts by proving who they are.
+ */
+export function nextStep(s: { live: boolean; linked: boolean; hasBank: boolean; proofOk: boolean }): SetupStep {
+  if (!s.live) return "expired";
+  if (s.linked && s.hasBank) return "done";
+  if (s.proofOk) return "bank";
+  return "identify";
+}
+
+/**
+ * The wallet address reported to BeeKeeper as "this wallet's own setup made the
+ * link". Set once and never replaced: a later session from another wallet must
+ * not be able to take over a customer ID.
+ */
+export function setupWalletFor(existing: string | null | undefined, sessionWallet: string): string {
+  return existing && existing.trim() ? existing : sessionWallet;
+}
+
+/** A wallet's public address as sent by the wallet's server. */
+export function cleanWalletAddress(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const v = raw.trim();
+  return /^[A-Za-z0-9]{20,100}$/.test(v) ? v : null;
+}
+
+/** The wallet's private customer ID. */
+export function cleanAccountRef(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const v = raw.trim();
+  return v.length >= 8 && v.length <= 200 && /^[\x21-\x7e]+$/.test(v) ? v : null;
+}
+
+/** The setup address handed to the wallet: fixed site and path, token in the query only. */
+export function setupUrl(token: string): string {
+  return `${EMBED_SETUP_URL}?session=${encodeURIComponent(token)}`;
+}

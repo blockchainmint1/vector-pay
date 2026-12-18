@@ -2,9 +2,9 @@ import * as React from 'react'
 import { Body, Container, Head, Heading, Html, Preview, Section, Text } from '@react-email/components'
 import type { TemplateEntry } from './registry'
 
-interface Props { code?: string; name?: string; reference?: string }
+interface Props { code?: string; name?: string; reference?: string; where?: string; ignore?: string }
 
-const CheckoutCode = ({ code = '000000', name, reference }: Props) => (
+const CheckoutCode = ({ code = '000000', name, reference, where, ignore }: Props) => (
   <Html lang="en" dir="ltr">
     <Head />
     <Preview>Your VectorPay code is {code}</Preview>
@@ -14,9 +14,9 @@ const CheckoutCode = ({ code = '000000', name, reference }: Props) => (
         <Section style={card}>
           <Heading style={h1}>Confirm it's you</Heading>
           <Text style={text}>{name ? `Hi ${name},` : 'Hi there,'}</Text>
-          <Text style={text}>Enter this code on the checkout page{reference ? ` for order ${reference}` : ''}:</Text>
+          <Text style={text}>Enter this code {where ?? 'on the checkout page'}{reference ? ` for order ${reference}` : ''}:</Text>
           <Text style={codeStyle}>{code}</Text>
-          <Text style={muted}>It expires in 10 minutes. If you didn't start an order, you can ignore this email.</Text>
+          <Text style={muted}>It expires in 10 minutes. {ignore ?? "If you didn't start an order, you can ignore this email."}</Text>
         </Section>
         <Text style={footer}>VectorPay LLC is a FinCEN-registered Money Services Business.</Text>
       </Container>

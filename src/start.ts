@@ -2,6 +2,7 @@ import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/r
 
 import { renderErrorPage } from "./lib/error-page";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
+import { EMBED_PARENT_ORIGIN, EMBED_PATH } from "@/lib/embed/setup-rules";
 
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
   try {
@@ -30,7 +31,19 @@ const csrfMiddleware = createCsrfMiddleware({
 // headers() don't apply on this ssr:false route, so set them here.
 const frameGuardMiddleware = createMiddleware().server(async ({ next, request }) => {
   const result = await next();
-  if (new URL(request.url).pathname === "/cash-out") {
+  const pathname = new URL(request.url).pathname;
+  // The bank setup form is the one page a wallet may show in a frame, and only
+  // BeeKeeper may do it. Its address carries a one-time token, so no referrer.
+  if (pathname === EMBED_PATH) {
+    const res = (result as { response?: Response }).response;
+    if (res instanceof Response) {
+      res.headers.delete("x-frame-options");
+      res.headers.set("content-security-policy", `frame-ancestors ${EMBED_PARENT_ORIGIN}`);
+      res.headers.set("referrer-policy", "no-referrer");
+      res.headers.set("cache-control", "no-store");
+    }
+  }
+  if (pathname === "/cash-out") {
     const res = (result as { response?: Response }).response;
     if (res instanceof Response) {
       res.headers.set("x-frame-options", "DENY");

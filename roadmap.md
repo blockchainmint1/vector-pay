@@ -16,3 +16,6 @@
 - [x] Audit round 2 fixes: retry-strands-coins bug, bank-attach catch + admin retry, >$2,500 ops review gate, scantxoutset throttle/cache, frame-ancestors DENY on /cash-out, txid replay rejection, test script
 - [ ] Live test TSD sweep with a funded wallet holding a little TXC for network fees (Bobby)
 - [ ] External security re-review of TSD sweep page after round-2 fixes, before publication (auditor)
+- [x] In-wallet bank setup for BeeKeeper: signed setup endpoint, framed form at /embed/setup (details, email code, bank), `setup_wallet` in the link reply
+- [ ] Add `https://vector-pay.com/embed/setup` to Plaid's allowed redirect addresses (Bobby / whoever holds the Plaid dashboard)
+- [ ] Publish VectorPay after auditor clearance, then joint test with BeeKeeper: sandbox bank, a bank that signs in on its own site, iPhone Safari + home-screen icon

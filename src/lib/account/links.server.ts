@@ -70,14 +70,14 @@ export async function findLinkedCustomer(apiClientId: string | null, accountRef:
   const db = await admin();
   const { data: link } = await db
     .from("wallet_links")
-    .select("id, user_id")
+    .select("id, user_id, setup_wallet")
     .eq("api_client_id", apiClientId)
     .eq("account_ref", accountRef)
     .is("revoked_at", null)
     .maybeSingle();
   if (!link) return null;
   const { data: profile } = await db.from("customer_profiles").select("*").eq("user_id", link.user_id).maybeSingle();
-  return { linkId: link.id, userId: link.user_id, profile };
+  return { linkId: link.id, userId: link.user_id, setupWallet: link.setup_wallet, profile };
 }
 
 /** Wallet redeems a code shown on the customer's dashboard. */
@@ -117,12 +117,14 @@ export async function redeemLinkCode(apiClientId: string, accountRef: string, co
 
 export async function linkReply(apiClientId: string, accountRef: string) {
   const linked = await findLinkedCustomer(apiClientId, accountRef);
-  if (!linked) return { linked: false, customer: null, payout_bank: null };
+  if (!linked) return { linked: false, customer: null, payout_bank: null, setup_wallet: null };
   const bank = await defaultBankFor(linked.userId);
   return {
     linked: true,
     customer: { first_name: (linked.profile?.full_name ?? "").split(" ")[0] || null },
     payout_bank: bank ? { institution: bank.institution, mask: bank.mask, subtype: bank.subtype } : null,
+    // The wallet address whose own in-wallet setup made this link; null for links made with a code.
+    setup_wallet: linked.setupWallet ?? null,
   };
 }
 

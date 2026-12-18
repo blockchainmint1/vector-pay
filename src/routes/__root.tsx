@@ -73,8 +73,8 @@ function ErrorComponent({ error, reset }: import("@tanstack/react-router").Error
   );
 }
 
-// Pages where a recovery phrase is typed load no third-party scripts.
-const NO_THIRD_PARTY = ["/_authenticated/cash-out"];
+// Pages where a recovery phrase is typed, or that a wallet shows in a frame, load no tracking script.
+const NO_THIRD_PARTY = ["/_authenticated/cash-out", "/embed/setup"];
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: ({ matches }) => ({

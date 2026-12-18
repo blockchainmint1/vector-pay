@@ -57,6 +57,13 @@
       "when": 1794249414588,
       "tag": "0007_add_review_order_status",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797623843153,
+      "tag": "0008_embed_setup_sessions",
+      "breakpoints": true
     }
   ]
 }

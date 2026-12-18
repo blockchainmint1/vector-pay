@@ -12,6 +12,7 @@ interface PlaidHandler {
 interface PlaidGlobal {
   create: (opts: {
     token: string;
+    receivedRedirectUri?: string;
     onSuccess: (publicToken: string, metadata: { accounts?: { id: string }[] }) => void;
     onExit: (err: { display_message?: string; error_message?: string } | null) => void;
   }) => PlaidHandler;
@@ -48,11 +49,16 @@ export interface LinkOutcome {
   accountId?: string;
 }
 
-export async function openPlaidLink(linkToken: string): Promise<LinkOutcome> {
+/**
+ * @param receivedRedirectUri the full address the bank sent the person back to,
+ *   when resuming after a bank that signs in on its own site.
+ */
+export async function openPlaidLink(linkToken: string, receivedRedirectUri?: string): Promise<LinkOutcome> {
   const Plaid = await loadScript();
   return new Promise<LinkOutcome>((resolve, reject) => {
     const handler = Plaid.create({
       token: linkToken,
+      ...(receivedRedirectUri ? { receivedRedirectUri } : {}),
       onSuccess: (publicToken, metadata) => {
         const accountId = metadata.accounts?.[0]?.id;
         resolve(accountId ? { publicToken, accountId } : { publicToken });
