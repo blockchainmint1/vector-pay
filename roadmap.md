@@ -20,7 +20,8 @@
 - [x] BeeKeeper updated setup rules: email proof before every linked-account screen; `setup_wallet` written only when its session creates the link; public pages deny framing except `/embed/setup`, with editor-only preview exceptions
 - [ ] Add `https://vector-pay.com/embed/setup` to Plaid's allowed redirect addresses (Bobby / whoever holds the Plaid dashboard)
 - [x] R-V1: enforce per-email code-send and code-guess limits across every setup session and server instance, with atomic database counters; fresh links cannot reset them
-- [ ] Independent auditor clearance of R-V1 before the in-wallet form is enabled or published (auditor)
+- [x] R-V1 owner notice: security email to the account's own email for every newly created wallet link (in-wallet setup and dashboard code), keyed on the link id; send failure never blocks the link
+- [ ] Independent auditor clearance of R-V1 (counters + owner notice, one commit) before the in-wallet form is enabled or published (auditor)
 - [ ] Publish VectorPay after auditor clearance, then joint test with BeeKeeper: sandbox bank, a bank that signs in on its own site, iPhone Safari + home-screen icon
 - [x] Restored the managed auth-email package separately from the bank-setup work; unsigned webhook calls still return 401. Any future upgrade needs its own changelog review and webhook test
 - [ ] Review BeeKeeper setup retries so a repeated signed start cannot interrupt a customer's open form, without storing reusable session tokens

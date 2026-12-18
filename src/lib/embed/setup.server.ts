@@ -291,13 +291,22 @@ export async function confirmSetupCode(token: string, code: string) {
       });
       if (error) throw new Error("We couldn't save your details. Please try again.");
     }
-    const { error: linkErr } = await db.from("wallet_links").insert({
-      user_id: userId,
-      api_client_id: s.api_client_id,
-      account_ref: s.account_ref,
-      setup_wallet: s.wallet_address,
-    });
-    if (linkErr) {
+    const { data: newLink, error: linkErr } = await db
+      .from("wallet_links")
+      .insert({
+        user_id: userId,
+        api_client_id: s.api_client_id,
+        account_ref: s.account_ref,
+        setup_wallet: s.wallet_address,
+      })
+      .select("id")
+      .single();
+    if (newLink) {
+      // Security notice to the account owner, once per new link. Never blocks the link.
+      const { notifyWalletLinked } = await import("@/lib/account/link-notice.server");
+      await notifyWalletLinked(newLink.id);
+    }
+    if (linkErr || !newLink) {
       // Someone linked this wallet ID a moment ago; only continue if it was this account.
       const now = await findLinkedCustomer(s.api_client_id, s.account_ref);
       if (!now || now.userId !== userId) throw new Error("This wallet is already linked to another VectorPay account.");

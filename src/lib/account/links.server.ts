@@ -103,6 +103,9 @@ export async function redeemLinkCode(apiClientId: string, accountRef: string, co
       .single();
     if (error) return { ok: false as const, error: "link_failed" };
     linkId = link.id;
+    // Security notice to the account owner, once per new link. Never blocks the link.
+    const { notifyWalletLinked } = await import("./link-notice.server");
+    await notifyWalletLinked(link.id);
   }
   await db.from("wallet_link_codes").update({ used_at: new Date().toISOString(), link_id: linkId }).eq("id", row.id);
   // Earlier orders from this wallet ID now show on the customer's dashboard.
