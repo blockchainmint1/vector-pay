@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { frameAncestorsFor, isEditorPreviewHost } from "./frame-policy";
+import { frameAncestorsFor, isEditorPreviewHost, mergeFrameAncestors, withFrameHeaders } from "./frame-policy";
 
 describe("live-site framing protection", () => {
   it("denies framing on the public site, including account and admin pages", () => {
@@ -36,5 +36,27 @@ describe("live-site framing protection", () => {
     expect(isEditorPreviewHost("id-preview--anything.vector-pay.com")).toBe(false);
     expect(isEditorPreviewHost("preview--anything.example.com")).toBe(false);
     expect(frameAncestorsFor("id-preview--anything.vector-pay.com", "/dashboard")).toBe("'none'");
+  });
+});
+
+describe("framing rule is merged, not replaced", () => {
+  it("keeps other page-safety rules", () => {
+    expect(mergeFrameAncestors("script-src 'self'; frame-ancestors https://evil.example", "'none'")).toBe(
+      "script-src 'self'; frame-ancestors 'none'",
+    );
+    expect(mergeFrameAncestors(null, "'none'")).toBe("frame-ancestors 'none'");
+  });
+  it("still protects a redirect whose headers are locked", () => {
+    const locked = Response.redirect("https://vector-pay.com/dashboard", 302);
+    const out = withFrameHeaders(locked, "vector-pay.com", "/old");
+    expect(out.status).toBe(302);
+    expect(out.headers.get("location")).toBe("https://vector-pay.com/dashboard");
+    expect(out.headers.get("content-security-policy")).toBe("frame-ancestors 'none'");
+    expect(out.headers.get("x-frame-options")).toBe("DENY");
+  });
+  it("leaves an ordinary response in place", () => {
+    const res = new Response("ok", { headers: { "content-security-policy": "script-src 'self'" } });
+    expect(withFrameHeaders(res, "vector-pay.com", "/cash-out")).toBe(res);
+    expect(res.headers.get("content-security-policy")).toBe("script-src 'self'; frame-ancestors 'none'");
   });
 });

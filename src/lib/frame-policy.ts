@@ -44,3 +44,46 @@ export function frameAncestorsFor(hostname: string, pathname: string): string {
   }
   return preview ? EDITOR_ANCESTORS : "'none'";
 }
+
+/** Keeps every other rule a response already carries and swaps in ours for framing. */
+export function mergeFrameAncestors(existing: string | null, ancestors: string): string {
+  const kept = (existing ?? "")
+    .split(";")
+    .map((part) => part.trim())
+    .filter((part) => part !== "" && !/^frame-ancestors(\s|$)/i.test(part));
+  return [...kept, `frame-ancestors ${ancestors}`].join("; ");
+}
+
+/** Writes the framing rules onto a response's headers. Throws if the headers are locked. */
+export function applyFrameHeaders(headers: Headers, hostname: string, pathname: string): void {
+  const ancestors = frameAncestorsFor(hostname, pathname);
+  headers.set("content-security-policy", mergeFrameAncestors(headers.get("content-security-policy"), ancestors));
+  headers.delete("x-frame-options");
+  if (ancestors === "'none'") headers.set("x-frame-options", "DENY");
+  // The setup address carries a one-time token, so never send a referrer.
+  if (pathname === EMBED_PATH) {
+    headers.set("referrer-policy", "no-referrer");
+    headers.set("cache-control", "no-store");
+  }
+}
+
+/**
+ * Same response with the framing rules applied. Some responses (redirects made
+ * with Response.redirect, upstream fetches) have locked headers; those are
+ * re-wrapped so the rules still apply instead of the request failing.
+ */
+export function withFrameHeaders(res: Response, hostname: string, pathname: string): Response {
+  try {
+    applyFrameHeaders(res.headers, hostname, pathname);
+    return res;
+  } catch {
+    try {
+      const headers = new Headers(res.headers);
+      applyFrameHeaders(headers, hostname, pathname);
+      return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+    } catch (error) {
+      console.error("frame guard could not set headers", error);
+      return res;
+    }
+  }
+}

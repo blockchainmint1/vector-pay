@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanAccountRef, cleanWalletAddress, nextStep, setupUrl } from "./setup-rules";
+import { cleanAccountRef, cleanWalletAddress, nextStep, proofCountsFor, setupUrl } from "./setup-rules";
 
 describe("which screen the in-wallet setup form shows", () => {
   it("an expired or unknown session shows nothing useful", () => {
@@ -36,5 +36,18 @@ describe("what the setup endpoint accepts and returns", () => {
     expect(url.pathname).toBe("/embed/setup");
     expect(url.searchParams.get("session")).toBe("abc-DEF_123");
     expect(url.hash).toBe("");
+  });
+});
+
+describe("proof belongs to one account", () => {
+  it("counts for the account that confirmed the code", () => {
+    expect(proofCountsFor(true, "user-x", "user-x")).toBe(true);
+  });
+  it("does not count once the wallet ID is linked to a different account", () => {
+    expect(proofCountsFor(true, "user-x", "user-y")).toBe(false);
+  });
+  it("does not count without a valid proof", () => {
+    expect(proofCountsFor(false, "user-x", "user-x")).toBe(false);
+    expect(proofCountsFor(true, null, "user-x")).toBe(false);
   });
 });

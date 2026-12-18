@@ -16,6 +16,7 @@ import {
   cleanAccountRef,
   cleanWalletAddress,
   nextStep,
+  proofCountsFor,
   setupUrl,
   type SetupStep,
 } from "./setup-rules";
@@ -136,7 +137,8 @@ async function accountEmail(userId: string): Promise<string | null> {
 async function stateOf(s: Session, proof: string | undefined): Promise<SetupState> {
   const linked = await findLinkedCustomer(s.api_client_id, s.account_ref);
   const bank = linked ? await defaultBankFor(linked.userId) : null;
-  const ok = proofOk(s, proof);
+  // A proof issued to one account never opens another account's screens.
+  const ok = proofCountsFor(proofOk(s, proof), s.user_id, linked?.userId ?? null);
   const step = nextStep({ live: true, linked: !!linked, hasBank: !!bank, proofOk: ok });
   if (step === "done" && !s.completed_at) {
     const db = await admin();

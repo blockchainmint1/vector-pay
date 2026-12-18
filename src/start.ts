@@ -2,8 +2,7 @@ import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/r
 
 import { renderErrorPage } from "./lib/error-page";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
-import { EMBED_PATH } from "@/lib/embed/setup-rules";
-import { frameAncestorsFor } from "@/lib/frame-policy";
+import { withFrameHeaders } from "@/lib/frame-policy";
 
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
   try {
@@ -32,18 +31,11 @@ const csrfMiddleware = createCsrfMiddleware({
 // the editor, so this protection does not make the editor preview go blank.
 const frameGuardMiddleware = createMiddleware().server(async ({ next, request }) => {
   const result = await next();
-  const url = new URL(request.url);
-  const res = (result as { response?: Response }).response;
-  if (res instanceof Response) {
-    const ancestors = frameAncestorsFor(url.hostname, url.pathname);
-    res.headers.set("content-security-policy", `frame-ancestors ${ancestors}`);
-    res.headers.delete("x-frame-options");
-    if (ancestors === "'none'") res.headers.set("x-frame-options", "DENY");
-    // The setup address carries a one-time token, so never send a referrer.
-    if (url.pathname === EMBED_PATH) {
-      res.headers.set("referrer-policy", "no-referrer");
-      res.headers.set("cache-control", "no-store");
-    }
+  const holder = result as { response?: Response };
+  if (holder.response instanceof Response) {
+    const url = new URL(request.url);
+    const guarded = withFrameHeaders(holder.response, url.hostname, url.pathname);
+    if (guarded !== holder.response) holder.response = guarded;
   }
   return result;
 });

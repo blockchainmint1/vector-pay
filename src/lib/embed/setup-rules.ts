@@ -48,3 +48,13 @@ export function cleanAccountRef(raw: unknown): string | null {
 export function setupUrl(token: string): string {
   return `${EMBED_SETUP_URL}?session=${encodeURIComponent(token)}`;
 }
+
+/**
+ * A proof counts only while the wallet ID still belongs to the account that
+ * earned it. If the link was removed and re-made for someone else, the old
+ * browser must confirm the new owner's email before seeing anything.
+ */
+export function proofCountsFor(proofValid: boolean, sessionUserId: string | null, linkedUserId: string | null): boolean {
+  if (!proofValid || !sessionUserId) return false;
+  return linkedUserId === null || linkedUserId === sessionUserId;
+}
