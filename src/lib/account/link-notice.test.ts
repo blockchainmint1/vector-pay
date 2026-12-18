@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ from: vi.fn(), getUserById: vi.fn(), sendEmail: vi.fn() }));
+const mocks = vi.hoisted(() => ({ from: vi.fn(), getUserById: vi.fn(), sendEmail: vi.fn(), bankIs: vi.fn() }));
 
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: { from: mocks.from, auth: { admin: { getUserById: mocks.getUserById } } },
@@ -20,8 +20,9 @@ const link = {
 };
 
 function arrange(bankCount: number) {
+  mocks.bankIs.mockResolvedValue({ count: bankCount });
   mocks.from.mockImplementation((table: string) => {
-    if (table === "customer_banks") return { select: () => ({ eq: async () => ({ count: bankCount }) }) };
+    if (table === "customer_banks") return { select: () => ({ eq: () => ({ is: mocks.bankIs }) }) };
     const data = table === "wallet_links" ? link : table === "api_clients" ? { name: "BeeKeeper" } : { email: "profile@example.com" };
     return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data }) }) }) };
   });
@@ -55,7 +56,18 @@ describe("wallet-linked security notice", () => {
     expect(options.idempotencyKey).toBe(`wallet-linked:${link.id}`);
     expect(Object.keys(options.templateData).sort()).toEqual(["hasBank", "idEnding", "linkedAt", "manageUrl", "partner", "supportEmail"]);
     expect(options.templateData["hasBank"]).toBe(true);
+    expect(mocks.bankIs).toHaveBeenCalledWith("revoked_at", null);
     expect(JSON.stringify(options.templateData)).not.toContain(accountRef);
+  });
+
+  it("reports no payout bank when every bank has been removed", async () => {
+    arrange(0);
+    mocks.sendEmail.mockResolvedValue({ sent: true });
+
+    expect(await notifyWalletLinked(link.id)).toBe(true);
+    expect(mocks.bankIs).toHaveBeenCalledWith("revoked_at", null);
+    const options = mocks.sendEmail.mock.calls[0]?.[2] as { templateData: { hasBank: boolean } };
+    expect(options.templateData.hasBank).toBe(false);
   });
 
   it("does not fail the link when the email cannot be sent", async () => {

@@ -29,7 +29,8 @@ export async function notifyWalletLinked(linkId: string): Promise<boolean> {
     const { count } = await db
       .from("customer_banks")
       .select("id", { count: "exact", head: true })
-      .eq("user_id", link.user_id);
+      .eq("user_id", link.user_id)
+      .is("revoked_at", null);
 
     const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
     await sendTemplateEmail("wallet-linked", to, {

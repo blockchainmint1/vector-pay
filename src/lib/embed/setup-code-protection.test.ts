@@ -85,6 +85,39 @@ describe("R-V1 emailed setup-code protection", () => {
     expect(mocks.sendEmail).not.toHaveBeenCalled();
   });
 
+  it("keys a sent code email by its atomic send count, not the secret code", async () => {
+    arrange(session());
+    mocks.maybeSingle.mockReset();
+    mocks.maybeSingle
+      .mockResolvedValueOnce({ data: session() })
+      .mockImplementationOnce(async () => ({
+        data: session({
+          codes_sent: 1,
+          code_hash: (mocks.rpc.mock.calls[0]?.[1] as { _code_hash: string })._code_hash,
+        }),
+      }));
+    mocks.rpc.mockResolvedValue({ data: "ok", error: null });
+    mocks.sendEmail.mockResolvedValue({ sent: true });
+
+    await sendSetupCode(token, profile);
+    expect(mocks.sendEmail.mock.calls[0]?.[1]).toBe("customer@example.com");
+    const options = mocks.sendEmail.mock.calls[0]?.[2] as { idempotencyKey: string; templateData: { code: string } };
+    expect(options.idempotencyKey).toBe(`embed-code-${sessionId}-1`);
+    expect(options.templateData.code).toMatch(/^\d{6}$/);
+  });
+
+  it("does not email a code that another request replaced before delivery", async () => {
+    arrange(session());
+    mocks.maybeSingle.mockReset();
+    mocks.maybeSingle
+      .mockResolvedValueOnce({ data: session() })
+      .mockResolvedValueOnce({ data: session({ codes_sent: 2, code_hash: "newer-code-hash" }) });
+    mocks.rpc.mockResolvedValue({ data: "ok", error: null });
+
+    await expect(sendSetupCode(token, profile)).rejects.toThrow("newer code");
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
+  });
+
   it("checks the shared per-email attempt limit before comparing a code", async () => {
     const codeHash = createHash("sha256").update(`embed-code:${sessionId}:123456`).digest("hex");
     arrange(session({

@@ -23,7 +23,7 @@
 - [x] R-V1 owner notice: security email to the account's own email for every newly created wallet link (in-wallet setup and dashboard code), keyed on the link id; send failure never blocks the link
 - [ ] Independent auditor clearance of R-V1 (counters + owner notice, one commit) before the in-wallet form is enabled or published (auditor)
 - [ ] Publish VectorPay after auditor clearance, then joint test with BeeKeeper: sandbox bank, a bank that signs in on its own site, iPhone Safari + home-screen icon
-- [x] Restored the managed auth-email package separately from the bank-setup work; unsigned webhook calls still return 401. Any future upgrade needs its own changelog review and webhook test
+- [x] Keep the managed auth-email package at 0.20.0 by Bobby's choice; state that version in the review handoff and verify unsigned webhook calls still return 401
 - [ ] Review BeeKeeper setup retries so a repeated signed start cannot interrupt a customer's open form, without storing reusable session tokens
 - [ ] Add retention cleanup for expired setup sessions, older emailed-code records and expired code-limit events; remove disposable test sessions
 - [x] Make setup email-code sending and attempt counting atomic in database functions (R-V1)

@@ -183,6 +183,7 @@ export async function sendSetupCode(token: string, profile?: CustomerProfile) {
     email = pending.email;
   }
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  const nextCodeHash = codeHash(s.id, code);
   const db = await admin();
   // One transaction checks and increments both counters. The per-email count
   // covers every session and every server instance, so a fresh setup link or
@@ -192,7 +193,7 @@ export async function sendSetupCode(token: string, profile?: CustomerProfile) {
     _email: email,
     _email_hash: emailHash(email),
     _pending_profile: pending as never,
-    _code_hash: codeHash(s.id, code),
+    _code_hash: nextCodeHash,
     _code_expires_at: new Date(Date.now() + CODE_TTL_MS).toISOString(),
     _max_session: MAX_CODES_PER_SESSION,
     _max_email: MAX_CODES_PER_EMAIL_PER_HOUR,
@@ -205,9 +206,15 @@ export async function sendSetupCode(token: string, profile?: CustomerProfile) {
   if (gate === "session_limit") throw new Error("Too many codes requested. Go back to your wallet and start the setup again.");
   if (gate === "email_limit") throw new Error("Too many codes requested for this email. Please wait an hour and try again.");
   if (gate !== "ok") throw new Error("Couldn't send the code. Please try again.");
+  // Use the counter committed by the atomic gate. Re-reading also prevents an
+  // older concurrent request from emailing a code that has already been replaced.
+  const sent = await loadSession(token);
+  if (!sent || sent.code_hash !== nextCodeHash) {
+    throw new Error("A newer code was requested. Please use the latest setup email.");
+  }
   const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
   await sendTemplateEmail("checkout-code", email, {
-    idempotencyKey: `embed-code-${s.id}-${sha(code).slice(0, 16)}`,
+    idempotencyKey: `embed-code-${s.id}-${sent.codes_sent}`,
     templateData: {
       code,
       name: pending?.fullName.split(" ")[0] ?? undefined,
