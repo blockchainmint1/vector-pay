@@ -1,5 +1,7 @@
 # Roadmap
 - [x] Add Google street suggestions to in-wallet bank setup; selecting fills street/city/state/ZIP, apartment stays separate, manual entry remains available.
+- [x] Address suggestions: limit each setup window to 40 typing lookups and 5 address picks, counted atomically in the database; past the limit the form falls back to manual entry.
+- [ ] Tell the auditor the unused Google browser key in `.env` is written by the managed Google Maps connection and locked to Lovable addresses; it cannot be removed without disconnecting address suggestions (Bobby).
 - [ ] Address suggestions: user checks Google results in preview; auditor reviews this change before publication.
 - [x] Move order updates, checkout codes, and contact messages to AWS SES; preserve Honest Money sign-in and managed Cloud auth.
 - [ ] External security review of SES change before publication (auditor).

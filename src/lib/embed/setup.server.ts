@@ -133,12 +133,25 @@ async function loadSession(token: string) {
 }
 type Session = NonNullable<Awaited<ReturnType<typeof loadSession>>>;
 
-/** Only a live, unfinished, unlinked wallet setup may spend address-lookup requests. */
-export async function requireAddressSetupSession(token: string) {
+/** Google address lookups allowed per setup window: typing lookups and address picks. */
+export const ADDRESS_LOOKUP_LIMITS = { suggest: 40, details: 5 } as const;
+
+/**
+ * Only a live, unfinished, unlinked wallet setup may spend address-lookup requests,
+ * and each one is counted in the database before Google is called, so parallel
+ * requests cannot pass the per-window limit.
+ */
+export async function requireAddressSetupSession(token: string, kind: keyof typeof ADDRESS_LOOKUP_LIMITS) {
   const s = await loadSession(token);
   if (!s || s.completed_at || s.verified_at) throw new Error("Address lookup is unavailable for this setup.");
   const linked = await findLinkedCustomer(s.api_client_id, s.account_ref);
   if (linked) throw new Error("Address lookup is unavailable for this setup.");
+  const db = await admin();
+  const { data: allowed, error } = await db.rpc("embed_setup_address_lookup", {
+    _session_id: s.id, _kind: kind, _max: ADDRESS_LOOKUP_LIMITS[kind],
+  });
+  // A failed count refuses the lookup: the form falls back to manual entry.
+  if (error || allowed !== true) throw new Error("Address lookup is unavailable for this setup.");
 }
 
 function proofOk(s: Session, proof: string | undefined) {

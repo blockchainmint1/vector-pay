@@ -25,14 +25,14 @@ async function places(path: string, mask: string, body?: object) {
 }
 export async function suggestSetupAddress(session: string, query: string, interaction: string) {
   // This bearer session originates only from a signed wallet start; it is not a Google token.
-  await requireAddressSetupSession(session);
+  await requireAddressSetupSession(session, "suggest");
   return addressSuggestions(await places("places:autocomplete", "suggestions.placePrediction.placeId,suggestions.placePrediction.text.text", {
     input: query, sessionToken: interaction, includedRegionCodes: ["us"], includedPrimaryTypes: ["street_address", "premise", "subpremise"],
     locationBias: { rectangle: { low: { latitude: 24, longitude: -125 }, high: { latitude: 49.5, longitude: -66 } } },
   }));
 }
 export async function selectSetupAddress(session: string, placeId: string, interaction: string) {
-  await requireAddressSetupSession(session);
+  await requireAddressSetupSession(session, "details");
   const address = mailingAddress(await places(`places/${encodeURIComponent(placeId)}?sessionToken=${encodeURIComponent(interaction)}`, "addressComponents"));
   if (!address) throw new Error("That suggestion doesn't include a complete US mailing address. Please enter your address manually.");
   return address;

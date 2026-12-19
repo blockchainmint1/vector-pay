@@ -544,6 +544,8 @@ export type Database = {
       embed_setup_sessions: {
         Row: {
           account_ref: string
+          address_details: number
+          address_suggests: number
           api_client_id: string
           code_attempts: number
           code_expires_at: string | null
@@ -565,6 +567,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           account_ref: string
+          address_details?: number
+          address_suggests?: number
           api_client_id: string
           code_attempts?: number
           code_expires_at?: string | null
@@ -585,6 +589,8 @@ export type Database = {
         }
         Update: {
           account_ref?: string
+          address_details?: number
+          address_suggests?: number
           api_client_id?: string
           code_attempts?: number
           code_expires_at?: string | null
@@ -925,6 +931,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      embed_setup_address_lookup: {
+        Args: { _kind: string; _max: number; _session_id: string }
+        Returns: boolean
+      }
       embed_setup_code_attempt: {
         Args: {
           _email_hash: string
