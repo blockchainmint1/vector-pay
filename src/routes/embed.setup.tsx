@@ -16,6 +16,7 @@ import {
   startSetupBankFn,
 } from "@/lib/embed/setup.functions";
 import type { SetupState } from "@/lib/embed/setup.server";
+import { SetupAddressInput } from "@/components/site/SetupAddressInput";
 
 type Search = { session?: string; bank?: string; oauth_state_id?: string };
 const str = (v: unknown) => (typeof v === "string" && v ? v : typeof v === "number" ? String(v) : undefined);
@@ -290,7 +291,9 @@ function EmbedSetup() {
           </p>
           <input className={input} placeholder="Full legal name" autoComplete="name" required minLength={2} value={f.fullName} onChange={set("fullName")} />
           <input className={input} type="email" placeholder="Email" autoComplete="email" required value={f.email} onChange={set("email")} />
-          <input className={input} placeholder="Street address" autoComplete="address-line1" required minLength={3} value={f.addressLine1} onChange={set("addressLine1")} />
+          <SetupAddressInput session={session} value={f.addressLine1}
+            onChange={(addressLine1) => setF((prev) => ({ ...prev, addressLine1 }))}
+            onSelect={(address) => setF((prev) => ({ ...prev, ...address }))} />
           <input className={input} placeholder="Apt, suite (optional)" autoComplete="address-line2" value={f.addressLine2} onChange={set("addressLine2")} />
           <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.3fr)] gap-2">
             <input className={input} placeholder="City" autoComplete="address-level2" required minLength={2} value={f.city} onChange={set("city")} />

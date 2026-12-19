@@ -1,4 +1,6 @@
 # Roadmap
+- [x] Add Google street suggestions to in-wallet bank setup; selecting fills street/city/state/ZIP, apartment stays separate, manual entry remains available.
+- [ ] Address suggestions: user checks Google results in preview; auditor reviews this change before publication.
 - [x] Move order updates, checkout codes, and contact messages to AWS SES; preserve Honest Money sign-in and managed Cloud auth.
 - [ ] External security review of SES change before publication (auditor).
 - [x] Beekeeper cash-out: record signed transfers, verify signature + chain, admin Deposits view, status updates to Beekeeper

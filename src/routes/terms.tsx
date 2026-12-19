@@ -13,6 +13,8 @@ export const Route = createFileRoute("/terms")({
       { name: "description", content: description },
       { property: "og:title", content: title },
       { property: "og:description", content: description },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: TermsPage,
@@ -25,7 +27,7 @@ function TermsPage() {
 
       <LegalBody>
         <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-          Last Updated: August 12, 2026 · VectorPay LLC, Montana filing number C1581254
+          Last Updated: December 19, 2026 · VectorPay LLC, Montana filing number C1581254
         </p>
 
         <LegalSection title="1. Who These Terms Bind">
@@ -157,6 +159,11 @@ function TermsPage() {
             jurisdiction. Each party waives any right to a jury trial and to participate in a class
             action.
           </p>
+        </LegalSection>
+
+        <LegalSection title="Address Suggestions">
+          <p>Google Maps supplies address suggestions in the in-wallet bank setup form. You remain responsible for checking the address and apartment or suite before continuing. Suggestions are optional and are not proof of residence or bank ownership. You can enter your address manually.</p>
+          <p>Use of Google Maps suggestions is subject to the <a href="https://maps.google.com/help/terms_maps/" className="font-medium text-accent">Google Maps/Google Earth Additional Terms of Service</a> and <a href="https://policies.google.com/privacy" className="font-medium text-accent">Google Privacy Policy</a>.</p>
         </LegalSection>
 
         <LegalSection title="13. Changes and Notices">

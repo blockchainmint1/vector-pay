@@ -13,6 +13,8 @@ export const Route = createFileRoute("/privacy-policy")({
       { name: "description", content: description },
       { property: "og:title", content: title },
       { property: "og:description", content: description },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: FullPrivacyPage,
@@ -28,7 +30,7 @@ function FullPrivacyPage() {
 
       <LegalBody>
         <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-          Last Updated: August 12, 2026 · VectorPay LLC, Montana filing number C1581254
+          Last Updated: December 19, 2026 · VectorPay LLC, Montana filing number C1581254
         </p>
 
         <LegalSection title="1. Controller and Scope">
@@ -96,6 +98,11 @@ function FullPrivacyPage() {
             will prevent future debits but does not reverse payments already authorized and
             submitted.
           </p>
+        </LegalSection>
+
+        <LegalSection title="Address Suggestions and Google Maps">
+          <p>The in-wallet bank setup form sends entered street text to Google Maps to retrieve US address suggestions. These requests exclude names, emails, bank details and wallet information. Suggested addresses are not saved as a directory; the address you select and confirm is used for your account and payouts. Manual entry and corrections remain available.</p>
+          <p>Google's processing is governed by its <a href="https://policies.google.com/privacy" className="font-medium text-accent">Privacy Policy</a>. Use of suggestions is subject to the <a href="https://maps.google.com/help/terms_maps/" className="font-medium text-accent">Google Maps/Google Earth Additional Terms of Service</a>.</p>
         </LegalSection>
 
         <LegalSection title="6. Disclosure of Personal Information">

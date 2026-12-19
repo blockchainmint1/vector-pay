@@ -133,6 +133,14 @@ async function loadSession(token: string) {
 }
 type Session = NonNullable<Awaited<ReturnType<typeof loadSession>>>;
 
+/** Only a live, unfinished, unlinked wallet setup may spend address-lookup requests. */
+export async function requireAddressSetupSession(token: string) {
+  const s = await loadSession(token);
+  if (!s || s.completed_at || s.verified_at) throw new Error("Address lookup is unavailable for this setup.");
+  const linked = await findLinkedCustomer(s.api_client_id, s.account_ref);
+  if (linked) throw new Error("Address lookup is unavailable for this setup.");
+}
+
 function proofOk(s: Session, proof: string | undefined) {
   return !!proof && !!s.proof_hash && !!s.verified_at && !!s.user_id && same(s.proof_hash, proofHash(s.id, proof));
 }

@@ -14,6 +14,8 @@ export const Route = createFileRoute("/privacy")({
       { name: "description", content: description },
       { property: "og:title", content: title },
       { property: "og:description", content: description },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: PrivacyPage,
@@ -67,7 +69,7 @@ function PrivacyPage() {
         </div>
 
         <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-          Last Updated: August 12, 2026
+          Last Updated: December 19, 2026
         </p>
 
         <p className="text-sm leading-relaxed text-muted-foreground">
@@ -125,6 +127,11 @@ function PrivacyPage() {
             <li>The account holder name, for ownership matching</li>
             <li>Account or balance status, to reduce returned payments</li>
           </ul>
+        </LegalSection>
+
+        <LegalSection title="Optional Address Suggestions">
+          <p>In the in-wallet bank setup form, street text you type is sent to Google Maps to suggest US mailing addresses. We do not include your name, email, bank details or wallet information in those requests. You can enter or correct every address field manually. Please check the selected address before continuing.</p>
+          <p>Google's processing is governed by its <a href="https://policies.google.com/privacy" className="font-medium text-accent">Privacy Policy</a>. Suggestions are subject to the <a href="https://maps.google.com/help/terms_maps/" className="font-medium text-accent">Google Maps/Google Earth Additional Terms of Service</a>.</p>
         </LegalSection>
 
         <LegalSection title="How We Use Your Information">
