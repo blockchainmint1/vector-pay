@@ -29,3 +29,6 @@
 - [ ] Add retention cleanup for expired setup sessions, older emailed-code records and expired code-limit events; remove disposable test sessions
 - [x] Make setup email-code sending and attempt counting atomic in database functions (R-V1)
 - [ ] Show a clear "existing VectorPay account matched" message when an email merges a new wallet into an account that already has a bank
+- [x] No 1% fee on any BeeKeeper cash-out (TSD, USDC, USDT): new orders are stored and paid with a zero fee even if the wallet still quotes one; top-ups and CryptoPop unchanged
+- [ ] BeeKeeper: stop showing and sending the 1% on cash-outs, and fix its "$1 minimum" balance check (BeeKeeper project)
+- [ ] Decide whether the seven older open BeeKeeper cash-outs created at 1% should be repriced (Bobby)

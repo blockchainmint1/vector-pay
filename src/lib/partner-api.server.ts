@@ -384,15 +384,14 @@ export function createWalletHandoffHandler(
       );
     }
 
-    const { feeBps, discountBps } = await resolveFeeTier(accountRef);
-    // The wallet quotes the fee on top of the asset value: a $100 order of
-    // asset debits $101. So usd_amount is the gross, fee-inclusive total —
-    // when the wallet omits the fee we back it out of that total rather
-    // than charging a second fee on top.
-    const feeUsd =
-      body.fee_usd !== undefined && Number.isFinite(body.fee_usd)
-        ? (body.fee_usd as number)
-        : feeFromGross(usdAmount, feeBps, discountBps);
+    // BeeKeeper cash-outs are fee-free; everything else uses the account's
+    // tier. The wallet quotes the fee on top of the asset value (a $100 order
+    // of asset debits $101), so usd_amount is the gross total and a fee the
+    // wallet omits is backed out of it rather than added on top.
+    const { orderFeeTier, orderFeeUsd } = await import("@/lib/partner-fees");
+    const tier = await resolveFeeTier(accountRef);
+    const { feeBps, discountBps } = orderFeeTier(source, direction, tier);
+    const feeUsd = orderFeeUsd(source, direction, usdAmount, tier, body.fee_usd);
 
     const rate =
       Number.isFinite(body.rate ?? NaN) && (body.rate as number) > 0
