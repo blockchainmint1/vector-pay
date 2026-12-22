@@ -37,6 +37,7 @@ export function AdminIntegrations() {
 
   const [tierForm, setTierForm] = useState(emptyTier);
   const [clientForm, setClientForm] = useState({ name: "", callbackUrl: "" });
+  const [clientPage, setClientPage] = useState(0);
   const [issued, setIssued] = useState<{ apiKey: string; callbackSecret: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -89,6 +90,9 @@ export function AdminIntegrations() {
 
   const tierRows = tiersQuery.data ?? [];
   const clientRows = clientsQuery.data ?? [];
+  const clientPages = Math.max(1, Math.ceil(clientRows.length / CLIENT_PAGE_SIZE));
+  const clientPageNow = Math.min(clientPage, clientPages - 1);
+  const clientPageRows = clientRows.slice(clientPageNow * CLIENT_PAGE_SIZE, (clientPageNow + 1) * CLIENT_PAGE_SIZE);
 
   return (
     <div className="mt-12 grid gap-8 lg:grid-cols-2">
@@ -289,7 +293,7 @@ export function AdminIntegrations() {
                   </td>
                 </tr>
               ) : (
-                clientRows.map((row) => (
+                clientPageRows.map((row) => (
                   <tr key={row.id} className="border-t border-border">
                     <td className="px-3 py-2">
                       <span className="block text-foreground">{row.name}</span>
@@ -323,7 +327,38 @@ export function AdminIntegrations() {
             </tbody>
           </table>
         </div>
+        {clientRows.length > CLIENT_PAGE_SIZE ? (
+          <div className="mt-4 flex items-center justify-between gap-3 text-xs text-muted-foreground">
+            <span>
+              {clientPageNow * CLIENT_PAGE_SIZE + 1}–{Math.min((clientPageNow + 1) * CLIENT_PAGE_SIZE, clientRows.length)} of{" "}
+              {clientRows.length}
+            </span>
+            <span className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={clientPageNow === 0}
+                onClick={() => setClientPage(clientPageNow - 1)}
+                className="rounded-md border border-input px-3 py-1.5 font-medium text-foreground hover:bg-accent/10 disabled:opacity-40"
+              >
+                Previous
+              </button>
+              <span>
+                Page {clientPageNow + 1} of {clientPages}
+              </span>
+              <button
+                type="button"
+                disabled={clientPageNow >= clientPages - 1}
+                onClick={() => setClientPage(clientPageNow + 1)}
+                className="rounded-md border border-input px-3 py-1.5 font-medium text-foreground hover:bg-accent/10 disabled:opacity-40"
+              >
+                Next
+              </button>
+            </span>
+          </div>
+        ) : null}
       </div>
     </div>
   );
 }
+
+const CLIENT_PAGE_SIZE = 10;

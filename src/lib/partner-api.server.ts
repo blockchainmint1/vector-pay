@@ -220,11 +220,20 @@ export async function authenticateSignedPartner(
   const partnerName = isCryptopop ? "CryptoPop Wallet" : "Beekeeper Wallet";
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-  const { data: existing } = await supabaseAdmin
-    .from("api_clients")
-    .select("id, name, callback_url, callback_secret, active")
-    .eq("name", partnerName)
-    .maybeSingle();
+  // Always the same row for a wallet: the oldest. (A single-row lookup here used
+  // to come back empty once two rows existed, so every request made another.)
+  const findPartner = async () => {
+    const { data } = await supabaseAdmin
+      .from("api_clients")
+      .select("id, name, callback_url, callback_secret, active")
+      .eq("name", partnerName)
+      .like("key_prefix", "sig\\_%")
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(1);
+    return data?.[0] ?? null;
+  };
+  const existing = await findPartner();
 
   if (existing) return existing.active ? (existing as PartnerClient) : null;
 
@@ -239,7 +248,11 @@ export async function authenticateSignedPartner(
     .select("id, name, callback_url, callback_secret, active")
     .single();
 
-  if (error || !created) return null;
+  if (error || !created) {
+    // Another request created the row first (names are unique for signed wallets).
+    const raced = await findPartner();
+    return raced?.active ? (raced as PartnerClient) : null;
+  }
   return created as PartnerClient;
 }
 
