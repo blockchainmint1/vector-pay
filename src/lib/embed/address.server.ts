@@ -3,12 +3,16 @@ import { requireAddressSetupSession } from "./setup.server";
 
 const GATEWAY = "https://connector-gateway.lovable.dev/google_maps/places/v1";
 async function places(path: string, mask: string, body?: object) {
+  // Google's own server key (Places API enabled). When set, Google is called directly, with no gateway in between.
+  const direct = process.env["GOOGLE_PLACES_API_KEY"] || undefined;
   const key = process.env["GOOGLE_MAPS_API_KEY"];
   const auth = process.env["LOVABLE_API_KEY"];
-  if (!key || !auth) throw new Error("Address suggestions aren't available. Please enter your address manually.");
-  const response = await fetch(`${GATEWAY}/${path}`, {
+  if (!direct && (!key || !auth)) throw new Error("Address suggestions aren't available. Please enter your address manually.");
+  const response = await fetch(`${direct ? "https://places.googleapis.com/v1" : GATEWAY}/${path}`, {
     method: body ? "POST" : "GET",
-    headers: { Authorization: `Bearer ${auth}`, "X-Connection-Api-Key": key, "Content-Type": "application/json", "X-Goog-FieldMask": mask },
+    headers: direct
+      ? { "X-Goog-Api-Key": direct, "Content-Type": "application/json", "X-Goog-FieldMask": mask }
+      : { Authorization: `Bearer ${auth}`, "X-Connection-Api-Key": key!, "Content-Type": "application/json", "X-Goog-FieldMask": mask },
     ...(body ? { body: JSON.stringify(body) } : {}),
     signal: AbortSignal.timeout(8000),
   });

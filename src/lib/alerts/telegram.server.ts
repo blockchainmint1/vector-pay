@@ -7,15 +7,19 @@ export async function sendOpsAlert(html: string) {
   const lovable = process.env["LOVABLE_API_KEY"];
   const tg = process.env["TELEGRAM_API_KEY"];
   const chats = (process.env["TELEGRAM_ALERT_CHAT_ID"] ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-  if (!lovable || !tg || !chats.length) {
+  // The bot's own token (from BotFather). When set, Telegram is called directly, with no gateway in between.
+  const botToken = process.env["TELEGRAM_BOT_TOKEN"] || undefined;
+  if ((!botToken && (!lovable || !tg)) || !chats.length) {
     console.warn("[telegram] alert skipped: missing key or TELEGRAM_ALERT_CHAT_ID");
     return;
   }
   for (const chat_id of chats) {
     try {
-      const res = await fetch(`${GATEWAY_URL}/sendMessage`, {
+      const res = await fetch(botToken ? `https://api.telegram.org/bot${botToken}/sendMessage` : `${GATEWAY_URL}/sendMessage`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${lovable}`, "X-Connection-Api-Key": tg, "Content-Type": "application/json" },
+        headers: botToken
+          ? { "Content-Type": "application/json" }
+          : { Authorization: `Bearer ${lovable}`, "X-Connection-Api-Key": tg!, "Content-Type": "application/json" },
         body: JSON.stringify({ chat_id, text: html, parse_mode: "HTML", disable_web_page_preview: true }),
       });
       if (!res.ok) console.error(`[telegram] send failed [${res.status}]: ${await res.text()}`);
