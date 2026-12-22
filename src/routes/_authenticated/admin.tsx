@@ -3,7 +3,8 @@ import { approveSweepReview, attachSweepBank, getDepositAddresses, getTreasuryRe
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminIntegrations } from "@/components/site/AdminIntegrations";
 import { AchOperations } from "@/components/site/AchOperations";
@@ -79,6 +80,17 @@ function AdminPage() {
 
 
   const [form, setForm] = useState(emptyForm);
+  // The open tab lives in the address (#treasury …) so a reload or a shared link lands on it.
+  const [tab, setTab] = useState<AdminTab>("ledger");
+  useEffect(() => {
+    const fromHash = () => {
+      const h = window.location.hash.slice(1);
+      if (ADMIN_TABS.some((t) => t.id === h)) setTab(h as AdminTab);
+    };
+    fromHash();
+    window.addEventListener("hashchange", fromHash);
+    return () => window.removeEventListener("hashchange", fromHash);
+  }, []);
   const [filter, setFilter] = useState<"all" | Direction>("all");
   const [error, setError] = useState<string | null>(null);
 
@@ -207,9 +219,27 @@ function AdminPage() {
           <SummaryCard label="Fees recorded" value={usd(totals.fees)} />
         </div>
 
-        <div className="mt-10 grid gap-8 lg:grid-cols-[400px_1fr]">
+        <Tabs
+          value={tab}
+          onValueChange={(v) => {
+            setTab(v as AdminTab);
+            window.history.replaceState(null, "", `#${v}`);
+          }}
+          className="mt-8"
+        >
+          <div className="sticky top-16 z-10 -mx-4 overflow-x-auto border-b border-border bg-background/95 px-4 py-2 backdrop-blur">
+            <TabsList className="h-10">
+              {ADMIN_TABS.map((t) => (
+                <TabsTrigger key={t.id} value={t.id} className="px-4">
+                  {t.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
+
+          <TabsContent value="record" className="mt-6">
           <form
-            className="rounded-lg border border-border bg-card p-6 shadow-soft"
+            className="max-w-xl rounded-lg border border-border bg-card p-6 shadow-soft"
             onSubmit={(event) => {
               event.preventDefault();
               createMutation.mutate(form);
@@ -335,7 +365,9 @@ function AdminPage() {
               </button>
             </div>
           </form>
+          </TabsContent>
 
+          <TabsContent value="ledger" className="mt-6">
           <div className="rounded-lg border border-border bg-card shadow-soft">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-6">
               <h2 className="text-lg font-semibold text-foreground">Ledger</h2>
@@ -469,19 +501,37 @@ function AdminPage() {
               </table>
             </div>
           </div>
-        </div>
+          </TabsContent>
 
-        <AdminCustomers />
-        <TreasuryPanel />
-        <DepositAddressesPanel />
-        <AchOperations />
-
-        <AdminIntegrations />
+          <TabsContent value="customers">
+            <AdminCustomers />
+          </TabsContent>
+          <TabsContent value="treasury">
+            <TreasuryPanel />
+            <DepositAddressesPanel />
+          </TabsContent>
+          <TabsContent value="bank">
+            <AchOperations />
+          </TabsContent>
+          <TabsContent value="partners">
+            <AdminIntegrations />
+          </TabsContent>
+        </Tabs>
       </div>
     </section>
 
   );
 }
+
+const ADMIN_TABS = [
+  { id: "ledger", label: "Ledger" },
+  { id: "record", label: "Record entry" },
+  { id: "customers", label: "Customers" },
+  { id: "treasury", label: "Treasury & addresses" },
+  { id: "bank", label: "Bank files" },
+  { id: "partners", label: "Fees & partners" },
+] as const;
+type AdminTab = (typeof ADMIN_TABS)[number]["id"];
 
 const inputClass =
   "w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-accent focus:ring-2 focus:ring-ring/40";
