@@ -8,7 +8,8 @@ export async function sendOpsAlert(html: string) {
   const tg = process.env["TELEGRAM_API_KEY"];
   const chats = (process.env["TELEGRAM_ALERT_CHAT_ID"] ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   // The bot's own token (from BotFather). When set, Telegram is called directly, with no gateway in between.
-  const botToken = process.env["TELEGRAM_BOT_TOKEN"] || undefined;
+  // A real token (digits, a colon, then a long string) saved under the old name TELEGRAM_API_KEY counts too.
+  const botToken = process.env["TELEGRAM_BOT_TOKEN"] || (/^\d+:[\w-]{30,}$/.test(tg ?? "") ? tg : undefined);
   if ((!botToken && (!lovable || !tg)) || !chats.length) {
     console.warn("[telegram] alert skipped: missing key or TELEGRAM_ALERT_CHAT_ID");
     return;
