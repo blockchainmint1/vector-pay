@@ -565,7 +565,7 @@ export async function verifyCashoutOrder(orderId: string, depth = 0): Promise<{ 
 /** Signed status update to Beekeeper's listener (x-beekeeper-signature: sha256=<hex>). */
 export async function notifyBeekeeperStatus(body: { reference: string; status: string; detail?: string; payout_usd?: number; checkout_url?: string }) {
   const url = process.env["BEEKEEPER_STATUS_URL"]?.trim();
-  const secret = (process.env["BEEKEEPER_WEBHOOK_SECRET"] ?? process.env["BEEKEEPER_WEBHOOK"])?.trim();
+  const secret = (process.env["WALLET_PARTNER_KEEPER"] ?? process.env["BEEKEEPER_WEBHOOK_SECRET"] ?? process.env["BEEKEEPER_WEBHOOK"])?.trim();
   if (!url || !secret) return;
   const raw = JSON.stringify({ ...body, detail: body.detail?.slice(0, 300) });
   const sig = createHmac("sha256", secret).update(raw).digest("hex");

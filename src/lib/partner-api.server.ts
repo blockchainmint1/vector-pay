@@ -186,10 +186,19 @@ export async function authenticateSignedPartner(
     ? secretEnvNames
     : ["BEEKEEPER_WEBHOOK_SECRET", "BEEKEEPER_WEBHOOK"];
   const sharedFallback = ["WEBHOOK_SECRET", "WALLET_WEBHOOK_SECRET", "SHARED_WEBHOOK_SECRET"];
-  const secret = [...walletSpecific, ...sharedFallback]
-    .map((name) => process.env[name])
-    .find((v) => !!v);
-  if (!secret) return null;
+  // Each wallet can also hold its own key, saved here as WALLET_PARTNER_<NAME>
+  // (the wallet stores the same value as VECTORPAY_KEY). Any of them is accepted,
+  // so one wallet's key can be replaced without touching the others.
+  // Pop Wallet's addresses only take a Pop key and the others never do, so a
+  // wallet still can't act as another.
+  const popEndpoint = walletSpecific.some((n) => n.includes("CRYPTOPOP"));
+  const perWallet = Object.keys(process.env)
+    .filter((name) => name.startsWith("WALLET_PARTNER_") && name.includes("POP") === popEndpoint)
+    .sort();
+  const secrets = [...perWallet, ...walletSpecific, ...sharedFallback]
+    .map((name) => process.env[name]?.trim())
+    .filter((v): v is string => !!v);
+  if (!secrets.length) return null;
 
   const header =
     request.headers.get("x-partner-signature") ??
@@ -200,8 +209,10 @@ export async function authenticateSignedPartner(
   const provided = header.trim().replace(/^sha256=/i, "");
   if (!provided) return null;
 
-  const expected = createHmac("sha256", secret).update(rawBody).digest("hex");
-  if (!safeEqualHex(provided.toLowerCase(), expected)) return null;
+  const matches = secrets.some((secret) =>
+    safeEqualHex(provided.toLowerCase(), createHmac("sha256", secret).update(rawBody).digest("hex")),
+  );
+  if (!matches) return null;
 
   // Partner identity comes only from which endpoint/secret verified the request —
   // never from a header the caller controls, so one wallet can't act as another.
